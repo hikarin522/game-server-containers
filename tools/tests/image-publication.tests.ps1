@@ -45,6 +45,9 @@ $image = @{ gameId='minecraft-java'; versions=@(
 ) }
 $image.versions = @($image.versions | ForEach-Object { [pscustomobject]$_ })
 $first = Get-ReleaseFingerprint $image
+$image.helperInputPaths = @('LICENSE')
+if ((Get-ReleaseFingerprint $image) -ceq $first) { throw 'Compose の補助ビルド入力が指紋に含まれていません' }
+$image.Remove('helperInputPaths')
 [array]::Reverse($image.versions)
 if ((Get-ReleaseFingerprint $image) -cne $first) { throw 'variant の列挙順で入力 fingerprint が変わりました' }
 $image.versions[0].sourceVersion = 'vanilla:1.21.12'
@@ -81,28 +84,55 @@ if (Test-PublicationNeeded 'digest' 'digest' 'digest' $true) { throw '同じ既�
         if ($args[0] -cne 'ls-tree' -or $args[2] -cnotin @('HEAD','FETCH_HEAD')) { throw "想定外の Git 操作: $args" }
         "game-input"
         if ($args -ccontains 'games/proton') {
-            if ($args[2] -ceq 'FETCH_HEAD') { "new-proton" } else { "old-proton" }
+            if ($protonChanged -and $args[2] -ceq 'FETCH_HEAD') { "new-proton" } else { "old-proton" }
         }
     }
     $savedCandidate = $env:CANDIDATE
     $savedOutput = $env:GITHUB_OUTPUT
+    $savedTemp = $env:RUNNER_TEMP
     $output = [IO.Path]::GetTempFileName()
+    $fixture = [IO.Directory]::CreateTempSubdirectory('current-candidate-test-')
     try {
         $env:GITHUB_OUTPUT = $output
+        $env:RUNNER_TEMP = $fixture.FullName
+        $protonChanged = $true
         foreach ($case in @(
-            @{ gameId='icarus'; imageId='ge-proton'; expected='current=false' },
-            @{ gameId='satisfactory'; imageId='latest'; expected='current=true' }
+            @{ gameId='icarus'; imageId='ge-proton'; helperInputPaths=@('games/proton','games/xvfb'); expected='current=false' },
+            @{ gameId='satisfactory'; imageId='latest'; helperInputPaths=@(); expected='current=true' }
         )) {
             $candidate = @{ gameId=$case.gameId; imageId=$case.imageId; versions=@([pscustomobject]@{ variantId=''; sourceVersion='steam:public:123' }) }
+            $candidate.helperInputPaths = $case.helperInputPaths
             $candidate.fingerprint = Get-ReleaseFingerprint $candidate
             $env:CANDIDATE = $candidate | ConvertTo-Json -Depth 5
             [IO.File]::WriteAllText($output, '')
             & "$PSScriptRoot/../../.github/scripts/current-candidate.ps1" -InputsOnly
             if ((Get-Content -LiteralPath $output) -cne $case.expected) { throw "共有 Proton の変更判定が不正: $($case.gameId)" }
         }
+        $protonChanged = $false
+        $fixtureTools = [IO.Directory]::CreateDirectory((Join-Path $fixture 'tools'))
+        [IO.File]::WriteAllText((Join-Path $fixtureTools 'probe-versions.ps1'), @'
+param($GameId,$ImageId,$OutputPath,$UserAgent)
+$observation = @{ gameId=$GameId; imageId=$ImageId; arch='x86_64'; versions=@(@{ variantId=''; sourceVersion=$probeVersion }) }
+[IO.File]::WriteAllText($OutputPath, (@{ observed=@($observation) } | ConvertTo-Json -Depth 5))
+'@)
+        $candidate = @{ gameId='icarus'; imageId='ge-proton'; arch='x86_64'; helperInputPaths=@('games/proton','games/xvfb')
+            versions=@([pscustomobject]@{ variantId=''; sourceVersion='steam:public:123' }) }
+        $candidate.fingerprint = Get-ReleaseFingerprint $candidate
+        $env:CANDIDATE = $candidate | ConvertTo-Json -Depth 5
+        Push-Location $fixture
+        try {
+            foreach ($probeVersion in 'steam:public:123','steam:public:124') {
+                [IO.File]::WriteAllText($output, '')
+                & "$PSScriptRoot/../../.github/scripts/current-candidate.ps1"
+                $expected = if ($probeVersion -ceq 'steam:public:123') { 'current=true' } else { 'current=false' }
+                if ((Get-Content -LiteralPath $output) -cne $expected) { throw '上流版の再照会時に補助サービスの入力を保持できない' }
+            }
+        } finally { Pop-Location }
     } finally {
         $env:CANDIDATE = $savedCandidate
         $env:GITHUB_OUTPUT = $savedOutput
+        $env:RUNNER_TEMP = $savedTemp
         [IO.File]::Delete($output)
+        $fixture.Delete($true)
     }
 }

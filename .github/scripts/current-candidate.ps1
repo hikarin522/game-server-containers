@@ -11,8 +11,10 @@ if ($current -and !$InputsOnly) {
     $plan = Join-Path $env:RUNNER_TEMP current-version.json
     ./tools/probe-versions.ps1 -GameId $image.gameId -ImageId $image.imageId -OutputPath $plan -UserAgent "GameServerContainers/1.0 (https://github.com/$env:GITHUB_REPOSITORY)"
     $observation = (Get-Content -Raw $plan | ConvertFrom-Json).observed
-    if ($observation.Count -ne 1) { throw '発行直前の上流版を照合できません' }
-    $current = $image.fingerprint -ceq (Get-ReleaseFingerprint $observation[0])
+    if ($observation.Count -ne 1 -or $observation[0].gameId -cne $image.gameId -or
+        $observation[0].imageId -cne $image.imageId -or $observation[0].arch -cne $image.arch) { throw '発行直前の上流版を照合できません' }
+    $image.versions = $observation[0].versions
+    $current = $image.fingerprint -ceq (Get-ReleaseFingerprint $image)
 }
 "current=$current".ToLowerInvariant() >> $env:GITHUB_OUTPUT
 if (!$current) { Write-Host 'ビルド入力または上流版の更新を確認したため、この候補の発行を見送ります' }

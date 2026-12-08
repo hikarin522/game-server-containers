@@ -1,12 +1,36 @@
 # 配布元や Docker ビルドを代替し、2タイトルを公開用の入口から組み立てる。
 $ErrorActionPreference = 'Stop'
 $tools = Split-Path -Parent $PSScriptRoot
-. (Join-Path $tools 'get-image-recipes.ps1')
-$images = @(Get-PublicImageRecipes -GameId 'alchemy-factory'; Get-PublicImageRecipes -GameId 'icarus')
+$dockerCli = (Get-Command docker -CommandType Application | Select-Object -First 1).Source
 $root = [IO.Directory]::CreateTempSubdirectory('proton-builder-test-')
 try {
     $scripts = [IO.Directory]::CreateDirectory((Join-Path $root 'tools')).FullName
     Copy-Item -LiteralPath (Join-Path $tools 'build-fixed-game-image-candidate.ps1') -Destination $scripts
+    Copy-Item -LiteralPath (Join-Path $tools 'get-image-recipes.ps1') -Destination $scripts
+    foreach ($game in 'alchemy-factory','icarus') {
+        $dir = [IO.Directory]::CreateDirectory((Join-Path $root "games/$game")).FullName
+        $compose = [IO.File]::ReadAllText((Join-Path $tools "../games/$game/compose.yaml")).Replace("`r`n","`n")
+        if ($game -ceq 'icarus') {
+            # サービス名・context・Dockerfile・引数の変更が release にも反映される。
+            $compose = $compose.Replace("`n  proton-source:", "`n  renamed-runtime:").Replace('service:proton-source', 'service:renamed-runtime')
+            $compose = $compose.Replace('context: ../proton', "context: ../moved`n      dockerfile: ../shared/Runtime.Dockerfile`n      args:`n        CHECK_INPUT: from-compose")
+        }
+        [IO.File]::WriteAllText((Join-Path $dir 'compose.yaml'), $compose)
+    }
+    . (Join-Path $scripts 'get-image-recipes.ps1')
+    $images = @(Get-PublicImageRecipes -GameId 'alchemy-factory'; Get-PublicImageRecipes -GameId 'icarus')
+    $icarusFile = Join-Path $root 'games/icarus/compose.yaml'
+    $icarusCompose = [IO.File]::ReadAllText($icarusFile)
+    foreach ($invalid in @(
+        @{ original='platforms: [linux/amd64]'; replacement='platforms: [linux/amd64, linux/arm64]'; error='*build.platforms*' }
+        @{ original='context: ../moved'; replacement='context: ../../../outside'; error='*リポジトリの外*' }
+    )) {
+        [IO.File]::WriteAllText($icarusFile, $icarusCompose.Replace($invalid.original, $invalid.replacement))
+        $failure = $null
+        try { Get-PublicImageRecipes -GameId 'icarus' | Out-Null } catch { $failure = $_ }
+        if ("$failure" -notlike $invalid.error) { throw "不正な補助サービスの入力を拒否できない: $failure" }
+    }
+    [IO.File]::WriteAllText($icarusFile, $icarusCompose)
     $acquisitionDigest = 'sha256:' + ('c' * 64)
     [IO.File]::WriteAllText((Join-Path $scripts 'build-acquisition-image.ps1'), @'
 param($Image,$Tag,$Platform)
@@ -38,6 +62,23 @@ if ($Architecture -cne 'amd64' -or -not $Slices) { throw 'rootfs の構成が違
         if ($args[0] -ceq 'build') {
             $tag = $args[[array]::IndexOf($args, '--tag') + 1]
             $builtTags[$tag] = [string[]]$args
+        } elseif ($args[0] -ceq 'buildx') {
+            $permits = @($args -like 'fs.*' | Sort-Object)
+            $expected = @($helperPaths | ForEach-Object { 'fs.read=' + (Join-Path $root $_) } | Sort-Object)
+            if (Compare-Object $permits $expected) { throw "補助サービスの読み取り許可が違う: $permits" }
+            $plan = & $dockerCli @args --print | ConvertFrom-Json -AsHashtable
+            if ($LASTEXITCODE) { throw 'Compose の build 定義を解決できない' }
+            foreach ($target in $plan.target.GetEnumerator()) {
+                $config = $target.Value
+                if ($config.tags.Count -ne 1 -or ($config.platforms -join ',') -cne 'linux/amd64' -or
+                    ($config.output.type -join ',') -cne 'docker') { throw '補助イメージの出力先または CPU が違う' }
+                if ($target.Key -ceq 'renamed-runtime' -and ($config.args.CHECK_INPUT -cne 'from-compose' -or
+                    $config.context.Replace('\','/') -cne '../moved' -or $config.dockerfile.Replace('\','/') -cne '../shared/Runtime.Dockerfile')) {
+                    throw '変更した Compose の build 設定が使われていない'
+                }
+                $builtTags[$config.tags[0]] = $target.Key
+                if ($labelVersion -ceq 'helper-failure') { $global:LASTEXITCODE = 1; return }
+            }
         } elseif ($args[1] -ceq 'rm') {
             $removed.Add($args[-1])
         } elseif ($args[1] -ceq 'inspect') {
@@ -54,8 +95,12 @@ if ($Architecture -cne 'amd64' -or -not $Slices) { throw 'rootfs の構成が違
 
     foreach ($image in $images) {
         $launcher = $image.startupCache.fixedImageBuild.protonLauncher
+        $helperPaths = $image.startupCache.fixedImageBuild.helperInputPaths
+        if ($launcher -ceq 'icarus' -and ($helperPaths -join ',') -cne 'games/moved,games/shared/Runtime.Dockerfile,games/xvfb') {
+            throw '移動した context と外部 Dockerfile が公開ビルドの入力に含まれていない'
+        }
         $collision = $false
-        foreach ($labelVersion in 'steam:public:123','steam:public:999','collision') {
+        foreach ($labelVersion in 'steam:public:123','steam:public:999','collision','helper-failure') {
             $collision = $labelVersion -ceq 'collision'
             $builtTags = @{}
             $removed = [Collections.Generic.List[string]]::new()
@@ -67,6 +112,14 @@ if ($Architecture -cne 'amd64' -or -not $Slices) { throw 'rootfs の構成が違
                 if ("$failure" -notlike '*既に存在*' -or $removed.Count -or $builtTags.Count) { throw '既存イメージに干渉した' }
                 continue
             }
+            if ($labelVersion -ceq 'helper-failure') {
+                if ("$failure" -notlike '*buildx*' -or $builtTags.Count -ne 1 -or
+                    -not ($removed -like "local-$launcher-xvfb:*") -or -not ($removed -like "local-$launcher-proton:*")) {
+                    throw '一部の補助イメージをビルドした後の失敗を片付けられない'
+                }
+                continue
+            }
+            if ($labelVersion -ceq 'steam:public:123' -and $failure) { throw $failure }
             $gameTag = @($builtTags.Keys -like "local-$launcher-game:candidate-*")[0]
             $build = $builtTags[$gameTag]
             $argsText = $build -join ' '
@@ -79,9 +132,9 @@ if ($Architecture -cne 'amd64' -or -not $Slices) { throw 'rootfs の構成が違
             $suffix = ($gameTag -split ':candidate-')[1]
             $xvfbTag = "local-$launcher-xvfb:candidate-$suffix"
             $rootTag = "game-server-rootfs:$launcher-$suffix"
-            $proton = @($builtTags.GetEnumerator() | Where-Object { $_.Value -like '*/games/proton/Dockerfile' -or $_.Value -like '*\games\proton\Dockerfile' })
-            if ($builtTags.Count -ne 3 -or $proton.Count -ne 1 -or
-                $build -cnotcontains "proton-source=docker-image://$($proton[0].Key)" -or $removed -cnotcontains $proton[0].Key -or
+            $protonTag = "local-$launcher-proton:candidate-$suffix"
+            if ($builtTags.Count -ne 3 -or $builtTags[$protonTag] -cne $image.startupCache.fixedImageBuild.helperServices.'proton-source' -or
+                $build -cnotcontains "proton-source=docker-image://$protonTag" -or $removed -cnotcontains $protonTag -or
                 $build -cnotcontains "xvfb-source=docker-image://$xvfbTag" -or
                 $build -cnotcontains "chiseled-root=docker-image://$rootTag" -or $build -cnotcontains ('BODY_SHA256='+('a'*64)) -or
                 $build -cnotcontains 'STEAM_BUILD_ID=123' -or $argsText -notlike '*--target game*' -or
