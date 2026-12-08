@@ -1,4 +1,4 @@
-# 本体取得と Docker を使わず、公式 manifest を個別 builder の型付き引数まで渡す。
+# 本体取得とイメージのビルドを代替し、公式 manifest を個別 builder の型付き引数まで渡す。
 $ErrorActionPreference = 'Stop'
 $tools = Split-Path -Parent $PSScriptRoot
 . (Join-Path $tools 'get-image-recipes.ps1')
@@ -20,7 +20,7 @@ return @{fixedImageReference='fixture:body';fixedImageId='sha256:'+'b'*64}
 '@
     [IO.File]::WriteAllText((Join-Path $scripts 'acquire-image-body.ps1'), $acquire)
     [IO.File]::WriteAllText((Join-Path $game 'build-candidate.ps1'), $builder)
-    $image = Get-PublicImageRecipes | Where-Object gameId -ceq 'icarus'
+    $image = Get-PublicImageRecipes -GameId 'icarus'
     $output = Join-Path $root 'result'
     & (Join-Path $scripts 'build-fixed-game-image-candidate.ps1') -Image $image -ExpectedVersions @(@{variantId='';sourceVersion='steam:public:123'}) -OutputDirectory $output
     $release = Get-Content -LiteralPath (Join-Path $output 'release-build.json') -Raw | ConvertFrom-Json

@@ -24,10 +24,10 @@ services:
     image: python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5
     network_mode: none
     entrypoint: ["python", "/prepare-data.py"]
+    command: ["home", "saved", "mods", "configs"]
     volumes:
       - "${DATA_DIRECTORY:-./data}:/data"
       - ../../tools/prepare-steam-data.py:/prepare-data.py:ro
-      - ../../recipes/satisfactory.json:/recipe.json:ro
   server:
     platform: linux/amd64
     build:
@@ -56,3 +56,20 @@ services:
       - "${BIND_ADDRESS:-127.0.0.1}:7777:7777/tcp"
       - "${BIND_ADDRESS:-127.0.0.1}:7777:7777/udp"
       - "${BIND_ADDRESS:-127.0.0.1}:8888:8888/tcp"
+
+# 上流の版を照合して公開イメージを作る開発用設定。
+x-release:
+  images:
+    - imageId: latest
+      source: 'docker.io/robtme/satisfactory-server@sha256:ac252dba41653eb21c6feed94b577f98fa152f5792b1aeff2ce11fe364355137'
+      requestedVersion: latest
+  startupCache:
+    fixedImageBuild:
+      contexts:
+        game-source: source
+        official-body: artifact
+      arguments:
+        SATISFACTORY_BODY_SOURCE: archive
+        SATISFACTORY_BODY_SHA256: 'artifact.sha256'
+    steamCmdPath: '/usr/bin/steamcmd'
+    kind: steam

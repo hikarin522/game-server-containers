@@ -34,11 +34,17 @@ services:
     image: python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5
     network_mode: none
     entrypoint: ["python", "/prepare-data.py"]
+    command: ["--settings-file", "runtime/Saved/Config/WindowsServer/ServerSettings.ini", "proton", "steam"]
     volumes:
       - "${DATA_DIRECTORY:-./data}:/data"
       - ../../tools/prepare-steam-data.py:/prepare-data.py:ro
-      - ../../recipes/icarus.json:/recipe.json:ro
     environment:
+      SETTINGS_TEMPLATE: |
+        [/Script/Icarus.DedicatedServerSettings]
+        SessionName=ICARUS Server
+        JoinPassword={password}
+        AdminPassword={adminPassword}
+        MaxPlayers=8
       SERVER_PASSWORD: "${SERVER_PASSWORD:-}"
       ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
   server:
@@ -70,3 +76,16 @@ services:
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:17777:17777/udp"
       - "${BIND_ADDRESS:-127.0.0.1}:27015:27015/udp"
+
+# 上流の版を照合して公開イメージを作る開発用設定。
+x-release:
+  images:
+    - imageId: ge-proton
+      requestedVersion: ''
+      sourceContext: proton-source
+  startupCache:
+    fixedImageBuild:
+      useCustomBuilder: true
+    user: '1000:1000'
+    steamCmdPath: '/home/steam/steamcmd/steamcmd.sh'
+    kind: steam

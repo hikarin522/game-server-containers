@@ -23,11 +23,14 @@ services:
     image: python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5
     network_mode: none
     entrypoint: ["python", "/prepare-data.py"]
+    command: ["--settings-file", "saved/Config/LinuxServer/PalWorldSettings.ini"]
     volumes:
       - "${DATA_DIRECTORY:-./data}:/data"
       - ../../tools/prepare-steam-data.py:/prepare-data.py:ro
-      - ../../recipes/palworld.json:/recipe.json:ro
     environment:
+      SETTINGS_TEMPLATE: |
+        [/Script/Pal.PalGameWorldSettings]
+        OptionSettings=(ServerName="Palworld",AdminPassword="{adminPassword}",ServerPassword="{password}")
       SERVER_PASSWORD: "${SERVER_PASSWORD:-}"
       ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
   server:
@@ -55,3 +58,23 @@ services:
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:8211:8211/udp"
     command: ["Pal", "-port=8211", "-log"]
+
+# 上流の版を照合して公開イメージを作る開発用設定。
+x-release:
+  images:
+    - imageId: stable
+      source: 'docker.io/thijsvanloef/palworld-server-docker@sha256:86fc7470949f6fcc931cb6443f61facc79bacc09e3f40d46e628d9e1ef6e56cd'
+      requestedVersion: latest
+  startupCache:
+    fixedImageBuild:
+      target: game
+      contexts:
+        game-source: source
+        official-body: artifact
+      arguments:
+        SOURCE_IMAGE: game-source
+        PALWORLD_BODY_SOURCE: archive
+        PALWORLD_BODY_SHA256: 'artifact.sha256'
+    user: '1000:1000'
+    steamCmdPath: '/home/steam/steamcmd/steamcmd.sh'
+    kind: steam

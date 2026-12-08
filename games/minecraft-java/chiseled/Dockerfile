@@ -1,12 +1,24 @@
 ARG JAVA_IMAGE_ID=java21
 ARG JAVA_PAYLOAD_SOURCE=game-source
-FROM docker.io/itzg/minecraft-server@sha256:04b5ee189f5f2c1992fa557e366cf2e4d09fe2abfbd57d2d1f977d8c038c1b98 AS source-java21
-FROM docker.io/itzg/minecraft-server@sha256:4f855c470f6bea196971e6031311130b23d8976258ad5db7e024d568fbda79f1 AS source-java25
+ARG JAVA21_SOURCE=scratch
+ARG JAVA25_SOURCE=scratch
+
+FROM ${JAVA21_SOURCE} AS source-java21
+ARG JAVA21_VERSION
+ENV MINECRAFT_BUILD_VERSION=${JAVA21_VERSION}
+
+FROM ${JAVA25_SOURCE} AS source-java25
+ARG JAVA25_VERSION
+ENV MINECRAFT_BUILD_VERSION=${JAVA25_VERSION}
 
 FROM source-${JAVA_IMAGE_ID} AS download
-ARG JAVA_IMAGE_ID
+ARG JAVA_INSTALLER
+ARG JAVA_VANILLA_COMMAND
+ARG JAVA_PAPER_COMMAND
+ARG JAVA_MOJANG_METADATA_URL
+ARG JAVA_PAPER_METADATA_URL
+ARG JAVA_PAPER_CHANNEL
 USER 0
-COPY recipes/minecraft-java.json /tmp/recipe.json
 COPY games/minecraft-java/chiseled/acquire.sh games/minecraft-java/chiseled/download.sh /tmp/
 RUN ["/bin/bash", "/tmp/download.sh"]
 

@@ -4,7 +4,9 @@ Docker Compose で起動する手順はリポジトリの README を参照して
 
 ## 配布元の版を照合するビルド
 
-配布元で観測した版と取得した本体を照合し、`release-build.json` を出力します。PowerShell 7.5 以降、.NET SDK 11.0.100 以降、Docker API 1.49 以降（Linux コンテナ、containerd image store）が必要です。リポジトリのルートで、未作成のディレクトリを出力先に指定します。
+ゲーム別の定義は `games/<ゲーム名>/compose.yaml` にあります。版の照合と発行に固有の設定は `x-release` に記述し、Dockerfile の場所と共通のビルド引数は同じファイルのビルド設定を参照します。
+
+配布元で観測した版と取得した本体を照合し、`release-build.json` を出力します。PowerShell 7.5 以降、.NET SDK 11.0.100 以降、Docker API 1.49 以降（Linux コンテナ、containerd image store）と Docker Compose が必要です。リポジトリのルートで、未作成のディレクトリを出力先に指定します。
 
 ```powershell
 ./tools/build-image.ps1 -GameId satisfactory -OutputDirectory ./artifacts/satisfactory-build

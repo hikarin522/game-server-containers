@@ -1,20 +1,16 @@
 #!/bin/bash
 set -euo pipefail
 
-recipe=/tmp/recipe.json
-requested=$(jq -er --arg image "$JAVA_IMAGE_ID" '.images[] | select(.imageId == $image) | .requestedVersion' "$recipe")
-installer=$(jq -er '.startupCache.installerPath' "$recipe")
-mojang_url=$(jq -er '.startupCache.updateProbes.vanilla.metadataUrl' "$recipe")
-version=$(curl -fsSL "$mojang_url" | jq -er --arg requested "$requested" '
+requested=$MINECRAFT_BUILD_VERSION
+version=$(curl -fsSL "$JAVA_MOJANG_METADATA_URL" | jq -er --arg requested "$requested" '
     (if $requested == "LATEST" then .latest.release else $requested end) as $version
     | [.versions[] | select(.id == $version and .type == "release" and (.url | startswith("https://")))]
     | select(length == 1) | .[0].id')
 [[ "$version" =~ ^[A-Za-z0-9._-]+$ ]]
 
-paper_url=$(jq -er '.startupCache.updateProbes.paper.metadataUrl' "$recipe")
-channel=$(jq -er '.startupCache.updateProbes.paper.channel' "$recipe")
-paper_build=$(curl -fsSL -A 'GameServerContainers/1.0 (https://github.com/hikarin522)' "${paper_url//\{version\}/$version}" |
-    jq -er --arg version "$version" --arg channel "$channel" '
+paper_url=${JAVA_PAPER_METADATA_URL//\{version\}/$version}
+paper_build=$(curl -fsSL -A 'GameServerContainers/1.0 (https://github.com/hikarin522)' "$paper_url" |
+    jq -er --arg version "$version" --arg channel "$JAVA_PAPER_CHANNEL" '
         [.[] | select(.channel == $channel)]
         | select(all(.[]; (.id | type == "number" and . > 0 and floor == .)))
         | select((map(.id) | unique | length) == length)
@@ -24,14 +20,15 @@ paper_build=$(curl -fsSL -A 'GameServerContainers/1.0 (https://github.com/hikari
 [[ "$paper_build" =~ ^[1-9][0-9]*$ ]]
 
 for variant in vanilla paper; do
-    installer_command=$(jq -er --arg variant "$variant" '.startupCache.variantCommands[$variant]' "$recipe")
+    installer_command=$JAVA_VANILLA_COMMAND
     options=()
     manifest=.vanilla-manifest.json
     if [ "$variant" = paper ]; then
+        installer_command=$JAVA_PAPER_COMMAND
         manifest=.papermc-manifest.json
         options=(--build "$paper_build")
     fi
-    /bin/bash /tmp/acquire.sh "$installer" "$installer_command" "$version" "${options[@]}"
+    /bin/bash /tmp/acquire.sh "$JAVA_INSTALLER" "$installer_command" "$version" "${options[@]}"
     jq -e --arg version "$version" '.gameVersion == $version' /tmp/startup-cache-info.json > /dev/null
     jq -e --arg version "$version" '.minecraftVersion == $version' "/tmp/game-download/$manifest" > /dev/null
     if [ "$variant" = paper ]; then

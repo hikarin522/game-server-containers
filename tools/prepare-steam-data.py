@@ -1,6 +1,6 @@
-"""Compose の初回起動に必要なディレクトリと設定を公開レシピから用意する。"""
+"""Compose で指定したディレクトリを用意し、初回のみ設定ファイルを作る。"""
 
-import json
+import argparse
 import os
 from pathlib import Path
 import re
@@ -16,33 +16,39 @@ def password(variable, minimum, maximum):
 
 
 def main():
-    recipe = json.loads(Path("/recipe.json").read_text())["localServer"]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--settings-file", type=Path)
+    parser.add_argument("--require-password", action="store_true")
+    parser.add_argument("directories", nargs="*", type=Path)
+    args = parser.parse_args()
     os.chdir("/data")
-    files = {Path(path): text for path, text in recipe.get("files", {}).items()}
-    directories = {path.parent for path in files}
-    directories.update(Path(path) for path in recipe.get("directories", []))
+    path = args.settings_file
+    directories = set(args.directories)
+    if path:
+        directories.add(path.parent)
     directories.update(parent for path in tuple(directories) for parent in path.parents)
     for directory in sorted(directories - {Path(".")}):
         directory.mkdir(exist_ok=True)
         os.chown(directory, 1000, 1000)
 
-    pending = {path: text for path, text in files.items() if not path.is_file()}
-    if not pending and not recipe.get("requirePassword"):
+    create_settings = path is not None and not path.is_file()
+    if not create_settings and not args.require_password:
         return
-    join_password = password("SERVER_PASSWORD", 5 if recipe.get("requirePassword") else 0, 32)
-    for path, template in pending.items():
-        text = template.replace("{password}", join_password)
-        if "{adminPassword}" in text:
-            admin = password("ADMIN_PASSWORD", 16, 64) if os.environ.get("ADMIN_PASSWORD") else secrets.token_hex(16)
-            text = text.replace("{adminPassword}", admin)
-        with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False, encoding="utf-8") as tmp:
-            try:
-                tmp.write(text)
-                tmp.flush()
-                os.fchown(tmp.fileno(), 1000, 1000)
-                os.replace(tmp.name, path)
-            finally:
-                Path(tmp.name).unlink(missing_ok=True)
+    join_password = password("SERVER_PASSWORD", 5 if args.require_password else 0, 32)
+    if not create_settings:
+        return
+    text = os.environ["SETTINGS_TEMPLATE"].replace("{password}", join_password)
+    if "{adminPassword}" in text:
+        admin = password("ADMIN_PASSWORD", 16, 64) if os.environ.get("ADMIN_PASSWORD") else secrets.token_hex(16)
+        text = text.replace("{adminPassword}", admin)
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False, encoding="utf-8") as tmp:
+        try:
+            tmp.write(text)
+            tmp.flush()
+            os.fchown(tmp.fileno(), 1000, 1000)
+            os.replace(tmp.name, path)
+        finally:
+            Path(tmp.name).unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

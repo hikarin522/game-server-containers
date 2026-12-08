@@ -32,9 +32,7 @@ function Get-Observation([string]$Path, $Probe, [string]$Version) {
 
 $temporary = [IO.Directory]::CreateTempSubdirectory('game-version-probe-').FullName
 try {
-    $images = @(Get-PublicImageRecipes | Where-Object {
-        (-not $GameId -or $_.gameId -ceq $GameId) -and (-not $ImageId -or $_.imageId -ceq $ImageId)
-    })
+    $images = @(Get-PublicImageRecipes -GameId $GameId | Where-Object { -not $ImageId -or $_.imageId -ceq $ImageId })
     if (-not $images.Count) { throw 'レシピがありません' }
     $responses = @{}
     $steamMetadata = @{}

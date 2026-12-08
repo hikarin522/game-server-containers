@@ -1,9 +1,13 @@
 ARG BEDROCK_ARTIFACT_SOURCE=engine
-FROM docker.io/itzg/minecraft-bedrock-server@sha256:8563b123e985fe664f2c3f2310105aac9ba8fb22882902c9051b8914114a0749 AS source
+ARG BEDROCK_SOURCE=docker.io/itzg/minecraft-bedrock-server@sha256:8563b123e985fe664f2c3f2310105aac9ba8fb22882902c9051b8914114a0749
+FROM ${BEDROCK_SOURCE} AS source
 
 FROM source AS download-builder
+ARG BEDROCK_METADATA_URL
+ARG BEDROCK_DOWNLOAD_TYPE
+ARG GAME_DOWNLOAD_URL_PATTERN
+ARG BEDROCK_DATA_ROOTS
 USER 0
-COPY recipes/minecraft-bedrock.json /tmp/recipe.json
 COPY games/minecraft-bedrock/chiseled/acquire.sh games/minecraft-bedrock/chiseled/download.sh /tmp/
 RUN ["/bin/bash", "/tmp/download.sh"]
 

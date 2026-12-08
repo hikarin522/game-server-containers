@@ -7,12 +7,9 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'get-image-recipes.ps1')
-if (-not $ImageId) {
-    $recipePath = Join-Path $PSScriptRoot "../recipes/$GameId.json"
-    $recipe = Get-Content -LiteralPath $recipePath -Raw | ConvertFrom-Json -AsHashtable
-    $ImageId = $recipe.defaultImageId ?? $recipe.images[0].imageId
-}
-$images = @(Get-PublicImageRecipes | Where-Object { $_.gameId -ceq $GameId -and $_.imageId -ceq $ImageId })
+$images = @(Get-PublicImageRecipes -GameId $GameId | Where-Object {
+    if ($ImageId) { $_.imageId -ceq $ImageId } else { $_.isDefault }
+})
 if ($images.Count -ne 1) { throw 'ゲームとイメージの組み合わせがレシピにない' }
 if ($VersionsFile) {
     $versions = Get-Content -LiteralPath $VersionsFile -Raw | ConvertFrom-Json -AsHashtable -NoEnumerate
