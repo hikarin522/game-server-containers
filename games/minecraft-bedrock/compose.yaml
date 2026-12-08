@@ -1,0 +1,51 @@
+services:
+  server:
+    platform: linux/amd64
+    build:
+      context: ../..
+      dockerfile: games/minecraft-bedrock/chiseled/Dockerfile
+      target: game
+      provenance: false
+      args:
+        BEDROCK_ARTIFACT_SOURCE: download
+      additional_contexts:
+        chiseled-root: service:chiseled-root
+    depends_on:
+      configure:
+        condition: service_completed_successfully
+    environment:
+      SERVER_UDP_PORTS: "${BEDROCK_ADVERTISED_ADDRESS:-${BIND_ADDRESS:-127.0.0.1}}:19140-19147:19140-19147"
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:19132:19132/tcp"
+      - "${BIND_ADDRESS:-127.0.0.1}:19140-19147:19140-19147/udp"
+    volumes:
+      - data:/data
+    tmpfs:
+      - /tmp:rw,exec,nosuid,nodev,mode=1777
+    stop_grace_period: 180s
+
+  configure:
+    image: docker.io/itzg/minecraft-bedrock-server@sha256:8563b123e985fe664f2c3f2310105aac9ba8fb22882902c9051b8914114a0749
+    platform: linux/amd64
+    user: "0"
+    network_mode: none
+    environment:
+      MINECRAFT_EULA: ${MINECRAFT_EULA:-false}
+      BEDROCK_ALLOWLIST: ${BEDROCK_ALLOWLIST:-}
+      BEDROCK_ADVERTISED_ADDRESS: ${BEDROCK_ADVERTISED_ADDRESS:-${BIND_ADDRESS:-127.0.0.1}}
+    volumes:
+      - data:/data
+      - ./configure.sh:/configure.sh:ro
+    entrypoint: ["/bin/bash", "/configure.sh"]
+
+  chiseled-root:
+    profiles: [build]
+    platform: linux/amd64
+    build:
+      context: ../../tools/chisel
+      platforms: [linux/amd64]
+      args:
+        CHISEL_SLICES: ca-certificates_data libc6_libs libgcc-s1_libs libstdc++6_libs
+
+volumes:
+  data:

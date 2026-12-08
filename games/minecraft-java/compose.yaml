@@ -1,0 +1,75 @@
+services:
+  server:
+    platform: ${JAVA_PLATFORM:-}
+    build:
+      context: ../..
+      dockerfile: games/minecraft-java/chiseled/Dockerfile
+      target: game
+      provenance: false
+      args:
+        JAVA_IMAGE_ID: ${JAVA_IMAGE_ID:-java21}
+        JAVA_PAYLOAD_SOURCE: download
+      additional_contexts:
+        chiseled-root: service:chiseled-root
+    depends_on:
+      configure:
+        condition: service_completed_successfully
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:25565:25565/tcp"
+    volumes:
+      - data:/data
+    tmpfs:
+      - /tmp:rw,exec,nosuid,nodev,mode=1777
+    stop_grace_period: 180s
+    command:
+      - --stop-duration=150s
+      - /opt/java/openjdk/bin/java
+      - -Xms2G
+      - -Xmx2G
+      - -Duser.home=/data
+      - -DbundlerRepoDir=/opt/game-engine/${JAVA_VARIANT:-paper}/bundle
+      - -Dlibdatachannel.native.datachannel-java.path=/opt/game-engine/paper/native/libdatachannel-java.so
+      - -jar
+      - /opt/game-engine/${JAVA_VARIANT:-paper}/server.jar
+      - nogui
+
+  configure:
+    image: docker.io/library/busybox@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+    network_mode: none
+    environment:
+      MINECRAFT_EULA: ${MINECRAFT_EULA:-false}
+      JAVA_VARIANT: ${JAVA_VARIANT:-paper}
+    volumes:
+      - data:/data
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        if [ "$$MINECRAFT_EULA" != true ]; then
+          echo 'Minecraft EULA (https://aka.ms/MinecraftEULA) を確認し、同意する場合は MINECRAFT_EULA=true を設定してください。' >&2
+          exit 1
+        fi
+        case "$$JAVA_VARIANT" in
+          paper|vanilla) ;;
+          *) echo 'JAVA_VARIANT には paper または vanilla を指定してください。' >&2; exit 1 ;;
+        esac
+        chown 1000:1000 /data
+        if [ ! -e /data/eula.txt ]; then
+          printf '%s\n' 'eula=true' > /data/eula.txt.tmp
+          chown 1000:1000 /data/eula.txt.tmp
+          mv /data/eula.txt.tmp /data/eula.txt
+        fi
+
+  chiseled-root:
+    # ビルドにだけ使う。Compose にサーバーと同じ CPU の rootfs を作らせる。
+    scale: 0
+    platform: ${JAVA_PLATFORM:-}
+    build:
+      context: ../../tools/chisel
+      args:
+        CHISEL_SLICES: >-
+          ca-certificates_data libc6_libs libgcc-s1_libs libssl3t64_libs
+          libstdc++6_libs zlib1g_libs libfreetype6_libs libfontconfig1_libs tzdata_zoneinfo
+
+volumes:
+  data:

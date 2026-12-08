@@ -19,31 +19,10 @@ printf '{"steamBuildId":"%s","entryCount":%s,"unpackedBytes":%s}\n' "$build" "$c
 '@
 $downloadScript = $downloadScript.Replace('{INSTALL}', $install).Replace('{STEAMCMD}', $recipe.steamCmdPath).
     Replace('{PLATFORM}', $recipe.steamPlatform).Replace('{APPID}', $recipe.steamAppId).Replace('{REQUIRED}', $recipe.requiredFile).Replace("`r`n", "`n")
+$downloadArguments = @()
 if ($recipe.kind -eq 'official-zip') {
-    $downloadScript = @'
-set -euo pipefail
-url=$(curl -fsSL '{METADATA_URL}' | jq -er --arg kind '{DOWNLOAD_TYPE}' '.result.links[] | select(.downloadType == $kind) | .downloadUrl')
-[[ "$url" =~ $GAME_DOWNLOAD_URL_PATTERN ]]
-version="${BASH_REMATCH[1]}"
-mkdir -p /tmp/game-download /tmp/game-source
-curl -fsSL -A 'itzg/minecraft-bedrock-server' "$url" -o /tmp/official-body.zip
-source_sha=$(sha256sum /tmp/official-body.zip | cut -d ' ' -f 1)
-cd /tmp/game-source
-unzip -q /tmp/official-body.zip
-test -s bedrock_server
-chmod +x bedrock_server
-mv bedrock_server "bedrock_server-$version"
-shopt -s nullglob
-for item in {ROOT_GLOBS}; do [[ ! -e "$item" ]] || cp -a -- "$item" /tmp/game-download/; done
-test -z "$(find /tmp/game-download -mindepth 1 ! -type d ! -type f -print -quit)"
-count=$(find /tmp/game-download -mindepth 1 -printf '1\n' | wc -l)
-bytes=$(find /tmp/game-download -type f -printf '%s\n' | awk '{ sum += $1 } END { printf "%.0f", sum }')
-tar -czf /tmp/startup-cache.tar.gz -C /tmp/game-download .
-printf '{"gameVersion":"%s","requiredFile":"bedrock_server-%s","sourceUrl":"%s","sourceSha256":"%s","entryCount":%s,"unpackedBytes":%s}\n' "$version" "$version" "$url" "$source_sha" "$count" "$bytes" > /tmp/startup-cache-info.json
-'@
-    $rootGlobs = ($recipe.allowedDataRoots | ForEach-Object { $_.TrimEnd('/') }) -join ' '
-    $downloadScript = $downloadScript.Replace('{METADATA_URL}', $recipe.downloadMetadataUrl).Replace('{DOWNLOAD_TYPE}', $recipe.downloadType).
-        Replace('{ROOT_GLOBS}', $rootGlobs).Replace("`r`n", "`n")
+    $downloadScript = (Get-Content -LiteralPath (Join-Path $PSScriptRoot '../games/minecraft-bedrock/chiseled/acquire.sh') -Raw).Replace("`r`n", "`n")
+    $downloadArguments = @('--', $recipe.downloadMetadataUrl, $recipe.downloadType) + @($recipe.allowedDataRoots | ForEach-Object { $_.TrimEnd('/') })
 } elseif ($recipe.kind -and $recipe.kind -ne 'steam') {
     throw 'このレシピは専用の installer cache ツールを使ってください'
 }
@@ -52,7 +31,7 @@ $infoPath = Join-Path $output 'startup-cache-info.json'
 try {
     # entrypoint のユーザー降格を迂回するため、取得用に宣言されたユーザーだけを明示する。
     $userArguments = if ($recipe.user) { @('--user', $recipe.user) } else { @() }
-    & docker run --name $containerName --platform $platform @userArguments --env "GAME_DOWNLOAD_URL_PATTERN=$($recipe.downloadUrlPattern)" --entrypoint /bin/bash $ImageReference -c $downloadScript
+    & docker run --name $containerName --platform $platform @userArguments --env "GAME_DOWNLOAD_URL_PATTERN=$($recipe.downloadUrlPattern)" --entrypoint /bin/bash $ImageReference -c $downloadScript @downloadArguments
     if ($LASTEXITCODE -ne 0) { throw 'clean SteamCMD 取得が失敗。manifest は公開しません' }
     & docker cp "${containerName}:/tmp/startup-cache.tar.gz" $archive
     if ($LASTEXITCODE -ne 0) { throw '本体アーカイブの取り出しに失敗' }

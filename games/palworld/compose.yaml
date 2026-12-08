@@ -1,0 +1,57 @@
+name: palworld
+services:
+  steam-body:
+    profiles: [build]
+    platform: linux/amd64
+    build:
+      platforms: [linux/amd64]
+      context: ../../tools/steamcmd
+      args:
+        STEAM_APP_ID: "2394010"
+        GAME_PLATFORM: linux
+        REQUIRED_FILE: PalServer.sh
+  chiseled-root:
+    profiles: [build]
+    platform: linux/amd64
+    build:
+      platforms: [linux/amd64]
+      context: ../../tools/chisel
+      args:
+        CHISEL_SLICES: >-
+          ca-certificates_data libc6_libs libgcc-s1_libs libstdc++6_libs
+  init-data:
+    image: python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5
+    network_mode: none
+    entrypoint: ["python", "/prepare-data.py"]
+    volumes:
+      - "${DATA_DIRECTORY:-./data}:/data"
+      - ../../tools/prepare-steam-data.py:/prepare-data.py:ro
+      - ../../recipes/palworld.json:/recipe.json:ro
+    environment:
+      SERVER_PASSWORD: "${SERVER_PASSWORD:-}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
+  server:
+    platform: linux/amd64
+    build:
+      platforms: [linux/amd64]
+      context: ../..
+      dockerfile: games/palworld/Dockerfile.chiseled
+      additional_contexts:
+        chiseled-root: service:chiseled-root
+        game-source: docker-image://docker.io/library/ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5
+        official-body: service:steam-body
+      args:
+        PALWORLD_BODY_SOURCE: steam
+        SOURCE_IMAGE: game-source
+    depends_on:
+      init-data:
+        condition: service_completed_successfully
+    user: "1000:1000"
+    stop_grace_period: 3m
+    tmpfs:
+      - /tmp:rw,exec,nosuid,nodev,mode=1777
+    volumes:
+      - "${DATA_DIRECTORY:-./data}/saved:/palworld/Pal/Saved"
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:8211:8211/udp"
+    command: ["Pal", "-port=8211", "-log"]

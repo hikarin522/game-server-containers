@@ -9,6 +9,7 @@ RUN --network=none --mount=from=official-body,target=/official-body,readonly set
     metadata=steamapps/appmanifest_896660.acf; \
     mkdir -p /out/game; \
     case "$VALHEIM_BODY_SOURCE" in \
+        steam) cd /official-body/server; cp -a $files /out/game/ ;; \
         wrapper) \
             cd /opt/valheim/dl/server; \
             test "$(awk -F '"' '$2=="buildid" {print $4}' "$metadata")" = "$VALHEIM_STEAM_BUILD_ID"; \

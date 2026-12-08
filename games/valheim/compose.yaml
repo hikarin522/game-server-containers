@@ -1,0 +1,58 @@
+name: valheim
+services:
+  steam-body:
+    profiles: [build]
+    platform: linux/amd64
+    build:
+      platforms: [linux/amd64]
+      context: ../../tools/steamcmd
+      args:
+        STEAM_APP_ID: "896660"
+        GAME_PLATFORM: linux
+        REQUIRED_FILE: valheim_server.x86_64
+  chiseled-root:
+    profiles: [build]
+    platform: linux/amd64
+    build:
+      platforms: [linux/amd64]
+      context: ../../tools/chisel
+      args:
+        CHISEL_SLICES: >-
+          ca-certificates_data libc6_libs libgcc-s1_libs libstdc++6_libs
+          libatomic1_libs zlib1g_libs libpulse-mainloop-glib0_libs
+  init-data:
+    image: python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5
+    network_mode: none
+    entrypoint: ["python", "/prepare-data.py"]
+    volumes:
+      - "${DATA_DIRECTORY:-./data}:/data"
+      - ../../tools/prepare-steam-data.py:/prepare-data.py:ro
+      - ../../recipes/valheim.json:/recipe.json:ro
+    environment:
+      SERVER_PASSWORD: "${SERVER_PASSWORD:-}"
+  server:
+    platform: linux/amd64
+    build:
+      platforms: [linux/amd64]
+      context: ../..
+      dockerfile: games/valheim/chiseled/Dockerfile
+      additional_contexts:
+        chiseled-root: service:chiseled-root
+        game-source: docker-image://docker.io/library/ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5
+        official-body: service:steam-body
+      args:
+        VALHEIM_BODY_SOURCE: steam
+        VALHEIM_STEAM_BUILD_ID: ""
+    depends_on:
+      init-data:
+        condition: service_completed_successfully
+    user: "1000:1000"
+    stop_grace_period: 3m
+    tmpfs:
+      - /tmp:rw,exec,nosuid,nodev,mode=1777
+    init: true
+    volumes:
+      - "${DATA_DIRECTORY:-./data}/config:/config"
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:2456-2457:2456-2457/udp"
+    command: ["-nographics", "-batchmode", "-name", "Valheim Server", "-port", "2456", "-world", "LocalWorld", "-password", "${SERVER_PASSWORD:-}", "-public", "0", "-savedir", "/config"]

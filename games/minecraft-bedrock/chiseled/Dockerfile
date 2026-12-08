@@ -1,8 +1,27 @@
-FROM docker.io/itzg/minecraft-bedrock-server@sha256:8563b123e985fe664f2c3f2310105aac9ba8fb22882902c9051b8914114a0749 AS upstream
+ARG BEDROCK_ARTIFACT_SOURCE=engine
+FROM docker.io/itzg/minecraft-bedrock-server@sha256:8563b123e985fe664f2c3f2310105aac9ba8fb22882902c9051b8914114a0749 AS source
+
+FROM source AS download-builder
+USER 0
+COPY recipes/minecraft-bedrock.json /tmp/recipe.json
+COPY games/minecraft-bedrock/chiseled/acquire.sh games/minecraft-bedrock/chiseled/download.sh /tmp/
+RUN ["/bin/bash", "/tmp/download.sh"]
+
+FROM scratch AS download
+COPY --from=download-builder /startup-cache.tar.gz /startup-cache.sha256 /startup-cache-info.json /
+
+FROM ${BEDROCK_ARTIFACT_SOURCE} AS artifact
+
+FROM source AS upstream
 ARG BEDROCK_VERSION
 ARG BEDROCK_ARTIFACT_SHA256
-RUN --mount=from=engine,target=/artifact,readonly \
-    printf '%s\n' "$BEDROCK_VERSION" | grep -Eq '^[0-9]+(\.[0-9]+){2,3}$' \
+ARG BEDROCK_ARTIFACT_SOURCE
+RUN --network=none --mount=from=artifact,target=/artifact,readonly \
+    if [ "$BEDROCK_ARTIFACT_SOURCE" = download ]; then \
+        BEDROCK_VERSION=$(jq -er .gameVersion /artifact/startup-cache-info.json) && \
+        BEDROCK_ARTIFACT_SHA256=$(cat /artifact/startup-cache.sha256) ; \
+    fi \
+    && printf '%s\n' "$BEDROCK_VERSION" | grep -Eq '^[0-9]+(\.[0-9]+){2,3}$' \
     && printf '%s\n' "$BEDROCK_ARTIFACT_SHA256" | grep -Eq '^[0-9a-f]{64}$' \
     && printf '%s  %s\n' "$BEDROCK_ARTIFACT_SHA256" /artifact/startup-cache.tar.gz | sha256sum --check - \
     && mkdir -p /opt/bedrock/worlds \
@@ -12,7 +31,11 @@ RUN --mount=from=engine,target=/artifact,readonly \
     && printf '[]\n' > /opt/bedrock/permissions.json \
     && test -x "/opt/bedrock/bedrock_server-$BEDROCK_VERSION" \
     && ln -s "bedrock_server-$BEDROCK_VERSION" /opt/bedrock/bedrock_server \
-    && printf '%s\n' "$BEDROCK_VERSION" > /opt/bedrock/.server-version
+    && printf '%s\n' "$BEDROCK_VERSION" > /opt/bedrock/.server-version \
+    && if [ "$BEDROCK_ARTIFACT_SOURCE" = download ]; then \
+        cd /opt/bedrock && rmdir worlds && rm server.properties allowlist.json permissions.json && \
+        ln -s /data/worlds /data/server.properties /data/allowlist.json /data/permissions.json . ; \
+    fi
 
 FROM scratch AS base
 COPY --from=chiseled-root / /
