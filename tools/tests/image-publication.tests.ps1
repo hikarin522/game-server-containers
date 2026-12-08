@@ -32,6 +32,7 @@ function skopeo { $global:LASTEXITCODE = $status; $reply }
 $status = 1
 $reply = 'manifest unknown'
 if (Get-ManifestDigest 'test:missing') { throw '未発行タグを見失いました' }
+if ($LASTEXITCODE) { throw '未登録タグの終了コードが失敗になっています' }
 $reply = 'unauthorized'
 $refused = $false
 try { Get-ManifestDigest 'test:private' | Out-Null } catch { $refused=$true }
