@@ -1,17 +1,20 @@
 using System.Diagnostics;
+using Microsoft.Extensions.Options;
 
 namespace GameServerContainers.Launchers;
 
-internal static class ProtonRuntime
+internal sealed class ProtonRuntime(IOptions<SteamRuntimePaths> options)
 {
     private const string SteamClientLibrary = "/opt/steam-client/steamclient.so";
     private const string ProtonExecutable = "/opt/proton/proton";
 
-    public static string PrepareSteamEnvironment(string machineIdPath)
+    private readonly SteamRuntimePaths paths = options.Value;
+
+    public string PrepareSteamEnvironment(string machineIdPath)
     {
-        var home = RequireDirectory("HOME");
-        RequireDirectory("STEAM_COMPAT_CLIENT_INSTALL_PATH");
-        var compatibilityData = RequireDirectory("STEAM_COMPAT_DATA_PATH");
+        var home = Directory.CreateDirectory(paths.Home).FullName;
+        Directory.CreateDirectory(paths.ClientInstallPath);
+        var compatibilityData = Directory.CreateDirectory(paths.CompatibilityDataPath).FullName;
         File.WriteAllText(machineIdPath, Guid.NewGuid().ToString("N") + "\n");
 
         var steamLibrary = Path.Combine(home, ".steam/sdk64/steamclient.so");
@@ -40,7 +43,7 @@ internal static class ProtonRuntime
         return ":" + number;
     }
 
-    public static Process StartGame(string executable, string workingDirectory, string display, IReadOnlyList<string> arguments)
+    public Process StartGame(string executable, string workingDirectory, string display, IReadOnlyList<string> arguments)
     {
         var start = new ProcessStartInfo("/usr/bin/python3.12")
         {
@@ -52,24 +55,21 @@ internal static class ProtonRuntime
             start.ArgumentList.Add(argument);
         }
 
-        start.Environment["DISPLAY"] = display;
+        ConfigureEnvironment(start, display);
         return Process.Start(start)!;
     }
 
-    public static void ConfigureWineEnvironment(ProcessStartInfo start, string compatibilityData, string display)
+    private void ConfigureEnvironment(ProcessStartInfo start, string display)
     {
-        start.Environment["WINEPREFIX"] = Path.Combine(compatibilityData, "pfx");
+        start.Environment["HOME"] = paths.Home;
+        start.Environment["STEAM_COMPAT_CLIENT_INSTALL_PATH"] = paths.ClientInstallPath;
+        start.Environment["STEAM_COMPAT_DATA_PATH"] = paths.CompatibilityDataPath;
         start.Environment["DISPLAY"] = display;
     }
 
-    private static string RequireDirectory(string variable)
+    public void ConfigureWineEnvironment(ProcessStartInfo start, string compatibilityData, string display)
     {
-        var path = Environment.GetEnvironmentVariable(variable);
-        if (string.IsNullOrEmpty(path))
-        {
-            throw new InvalidOperationException($"{variable} が設定されていません");
-        }
-
-        return Directory.CreateDirectory(path).FullName;
+        ConfigureEnvironment(start, display);
+        start.Environment["WINEPREFIX"] = Path.Combine(compatibilityData, "pfx");
     }
 }

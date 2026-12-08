@@ -6,11 +6,11 @@ internal static class ProtonSettings
     {
         if (configuration.IniArgument is not { } ini)
         {
-            return configuration.Arguments;
+            return configuration.Arguments!;
         }
 
         var value = File.Exists(ini.Path) ? ReadValue(ini) : null;
-        return configuration.Arguments.Select(argument =>
+        return configuration.Arguments!.Select(argument =>
             argument.Replace(ini.Placeholder, value ?? ini.DefaultValue, StringComparison.Ordinal)).ToArray();
     }
 

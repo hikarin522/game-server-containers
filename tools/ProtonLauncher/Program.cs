@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Runtime.Versioning;
-using System.Text.Json;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using ConsoleAppFramework;
 using GameServerContainers.Launchers;
 
@@ -15,19 +17,30 @@ static async Task<int> RunAsync(ConsoleAppContext context)
 {
     try
     {
-        var configuration = ProtonLaunchConfiguration.Load();
-        if (configuration.InitialSaveDirectory is { } saveDirectory)
+        using var configuration = new ConfigurationManager();
+        configuration.AddJsonFile("/opt/proton-launcher/launcher.json", optional: false, reloadOnChange: false);
+        configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            Directory.CreateDirectory(saveDirectory);
-        }
+            ["Steam:Home"] = Environment.GetEnvironmentVariable("HOME"),
+            ["Steam:ClientInstallPath"] = Environment.GetEnvironmentVariable("STEAM_COMPAT_CLIENT_INSTALL_PATH"),
+            ["Steam:CompatibilityDataPath"] = Environment.GetEnvironmentVariable("STEAM_COMPAT_DATA_PATH"),
+        });
+        configuration.AddEnvironmentVariables("GAME_SERVER_LAUNCHER__");
 
-        var arguments = context.EscapedArguments.Length == 0
-            ? ProtonSettings.PrepareArguments(configuration)
-            : context.EscapedArguments.ToArray();
-        return await SignalShutdownLauncher.RunAsync(configuration, arguments);
+        var services = new ServiceCollection();
+        services.AddOptions<ProtonLaunchConfiguration>()
+            .Configure(options => configuration.Bind(options))
+            .Validate(options => options.IsValid(), "Proton ランチャーのパスまたは起動引数が不正です");
+        services.AddOptions<SteamRuntimePaths>()
+            .Configure(paths => configuration.GetSection("Steam").Bind(paths))
+            .Validate(paths => paths.IsValid(), "Steam のホーム、クライアント、互換データには絶対パスが必要です");
+        services.AddSingleton<ProtonRuntime>();
+        services.AddSingleton<SignalShutdownLauncher>();
+        using var provider = services.BuildServiceProvider();
+        return await provider.GetRequiredService<SignalShutdownLauncher>().RunAsync(context.EscapedArguments.ToArray());
     }
     catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException
-        or InvalidOperationException or Win32Exception or TimeoutException or JsonException)
+        or InvalidOperationException or Win32Exception or TimeoutException or FormatException or OptionsValidationException)
     {
         Console.Error.WriteLine(error.Message);
         return 1;
