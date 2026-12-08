@@ -9,7 +9,7 @@ $image = @{
     gameId = 'minecraft-java'; imageId = 'java25'; arch = 'arm64'; runtimeOs = 'linux'; directEntrypoint = $true
     requestedVersion = 'LATEST'; source = 'fixture/image@sha256:' + ('a' * 64)
     startupCache = @{
-        kind = 'installer'; fixedImageBuild = @{ buildWrapper = $true }
+        kind = 'installer'; fixedImageBuild = @{ buildWrapper = $true }; acquisitionRecipeSha256 = '7' * 64
         variantCommands = @{ paper = 'install-paper'; vanilla = 'install-vanilla' }
         updateProbes = @{ paper = @{ kind = 'paper-build' }; vanilla = @{ kind = 'minecraft-release' } }
         requiredFile = '*.jar'
@@ -109,7 +109,10 @@ if ($ObservedVersion.gameVersion -cne '26.3' -or $ObservedVersion.variantId -cne
 if ($VariantId -ceq 'vanilla') { throw '両方の取得を確認しました' }
 if ($ObservedVersion.buildId -cne '273') { throw '選んだ Paper build を取得に渡していない' }
 [void][IO.Directory]::CreateDirectory($OutputDirectory)
-$manifest = @{ variantId = $VariantId; sourceVersion = $ObservedVersion.sourceVersion; acquisitionImageId = $AcquisitionImageId; sha256 = 'a' * 64 }
+$manifest = @{
+    variantId = $VariantId; sourceVersion = $ObservedVersion.sourceVersion; acquisitionImageId = $AcquisitionImageId
+    sha256 = 'a' * 64; acquisitionRecipeSha256 = $Image.startupCache.acquisitionRecipeSha256
+}
 [IO.File]::WriteAllText((Join-Path $OutputDirectory 'startup-cache-java25-paper.json'), ($manifest | ConvertTo-Json))
 '@
     [IO.File]::WriteAllText((Join-Path $scriptDirectory 'get-java-release-versions.ps1'), $selector)

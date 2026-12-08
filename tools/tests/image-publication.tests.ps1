@@ -50,11 +50,12 @@ if ((Get-ReleaseFingerprint $image) -cne $first) { throw 'variant の列挙順�
 $image.versions[0].sourceVersion = 'vanilla:1.21.12'
 if ((Get-ReleaseFingerprint $image) -ceq $first) { throw '版の変更を検出できません' }
 $acquisitionDigest = 'sha256:' + ('a' * 64)
-$steamArtifact = @{ steamAppId='896660'; acquisitionImageId=$acquisitionDigest; imageDigest=$acquisitionDigest }
+$steamArtifact = @{ steamAppId='896660'; acquisitionImageId=$acquisitionDigest; imageDigest=$acquisitionDigest; acquisitionRecipeSha256='7'*64 }
 Confirm-AcquisitionImage $steamArtifact
 foreach ($invalid in @(
-    @{ steamAppId='896660'; imageDigest=$acquisitionDigest },
-    @{ steamAppId='896660'; acquisitionImageId=$acquisitionDigest; imageDigest='sha256:'+('b'*64) }
+    @{ steamAppId='896660'; imageDigest=$acquisitionDigest; acquisitionRecipeSha256='7'*64 },
+    @{ steamAppId='896660'; acquisitionImageId=$acquisitionDigest; imageDigest='sha256:'+('b'*64); acquisitionRecipeSha256='7'*64 },
+    @{ steamAppId='896660'; acquisitionImageId=$acquisitionDigest; imageDigest=$acquisitionDigest }
 )) {
     $refused = $false
     try { Confirm-AcquisitionImage $invalid } catch { $refused = $true }

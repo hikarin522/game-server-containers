@@ -61,6 +61,7 @@ function Get-ReleaseFingerprint($Image) {
 
 function Confirm-AcquisitionImage($Artifact) {
     if ($Artifact.acquisitionImageId -cnotmatch '^sha256:[a-f0-9]{64}\z' -or
+        $Artifact.acquisitionRecipeSha256 -cnotmatch '^[a-f0-9]{64}\z' -or
         ($Artifact.steamAppId -and $Artifact.imageDigest -cne $Artifact.acquisitionImageId)) {
         throw '本体の取得に使ったイメージ ID を確認できません'
     }

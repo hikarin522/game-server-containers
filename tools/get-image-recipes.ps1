@@ -1,3 +1,15 @@
+function Get-PublicAcquisitionRecipeSha256([string]$Kind) {
+    $files = switch -CaseSensitive ($Kind) {
+        'steam' { 'steamcmd/Dockerfile'; 'steamcmd/install.sh' }
+        'installer' { 'minecraft/Dockerfile'; '../games/minecraft-java/chiseled/acquire.sh' }
+        'official-zip' { 'minecraft/Dockerfile'; '../games/minecraft-bedrock/chiseled/acquire.sh' }
+        default { throw "本体取得の種類が不正: $Kind" }
+    }
+    # Dockerfile・取得スクリプトの順に、個々の SHA-256 のバイナリ表現を連結してハッシュする。
+    $hashes = foreach ($file in $files) { (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $PSScriptRoot $file)).Hash }
+    return [Convert]::ToHexStringLower([Security.Cryptography.SHA256]::HashData([Convert]::FromHexString($hashes -join '')))
+}
+
 function Get-PublicImageRecipes {
     param([string]$GameId)
 
@@ -24,6 +36,7 @@ function Get-PublicImageRecipes {
         $arch = if ($platform -ceq 'linux/arm64') { 'arm64' } else { 'x86_64' }
 
         $startupCache = $release.startupCache
+        $startupCache.acquisitionRecipeSha256 = Get-PublicAcquisitionRecipeSha256 $startupCache.kind
         $fixedBuild = $startupCache.fixedImageBuild
         $gameDirectory = "games/$game/"
         if (-not $server.build.dockerfile.StartsWith($gameDirectory, [StringComparison]::Ordinal)) {

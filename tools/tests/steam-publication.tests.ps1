@@ -18,7 +18,7 @@ foreach ($release in $steamImages) {
     if (-not $expectedApp -or $recipe.steamAppId -cne $expectedApp[0] -or $recipe.steamPlatform -cne $expectedApp[1] -or
         $recipe.requiredFile -cne $expectedApp[2] -or $release.source -or $recipe.steamCmdPath -or $recipe.installSubPath -or
         $recipe.user -or $recipe.updateProbes.default.kind -cne 'steam-public' -or
-        $recipe.updateProbes.default.branch -cne 'public') {
+        $recipe.updateProbes.default.branch -cne 'public' -or $recipe.acquisitionRecipeSha256 -cnotmatch '^[a-f0-9]{64}\z') {
         throw "共有 SteamCMD の公開レシピが不正: $($release.gameId)"
     }
     $expectedApps.Remove($release.gameId)
@@ -117,7 +117,8 @@ try {
                 if ($failure) { throw $failure }
                 $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable
                 if ($manifest.sourceVersion -cne 'steam:public:123' -or $manifest.steamAppId -cne $recipe.steamAppId -or
-                    $manifest.imageDigest -cne $digest -or $manifest.acquisitionImageId -cne $digest) {
+                    $manifest.imageDigest -cne $digest -or $manifest.acquisitionImageId -cne $digest -or
+                    $manifest.acquisitionRecipeSha256 -cne $recipe.acquisitionRecipeSha256) {
                     throw '共有 SteamCMD で取得した本体の証跡が違う'
                 }
             }
