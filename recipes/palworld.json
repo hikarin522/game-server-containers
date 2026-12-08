@@ -1,20 +1,6 @@
 {
   "gameId": "palworld",
   "localServer": {
-    "ports": [
-      "8211/udp"
-    ],
-    "mounts": [
-      {
-        "source": "saved",
-        "target": "/palworld/Pal/Saved"
-      }
-    ],
-    "command": [
-      "Pal",
-      "-port=8211",
-      "-log"
-    ],
     "files": {
       "saved/Config/LinuxServer/PalWorldSettings.ini": "[/Script/Pal.PalGameWorldSettings]\nOptionSettings=(ServerName=\"Palworld\",AdminPassword=\"{adminPassword}\",ServerPassword=\"{password}\")\n"
     }

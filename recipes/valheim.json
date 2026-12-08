@@ -1,33 +1,10 @@
 {
   "gameId": "valheim",
   "localServer": {
-    "init": true,
-    "requirePassword": true,
-    "ports": [
-      "2456-2457/udp"
+    "directories": [
+      "config"
     ],
-    "mounts": [
-      {
-        "source": "config",
-        "target": "/config"
-      }
-    ],
-    "command": [
-      "-nographics",
-      "-batchmode",
-      "-name",
-      "Valheim Server",
-      "-port",
-      "2456",
-      "-world",
-      "LocalWorld",
-      "-password",
-      "{password}",
-      "-public",
-      "0",
-      "-savedir",
-      "/config"
-    ]
+    "requirePassword": true
   },
   "arch": "x86_64",
   "runtimeOs": "linux",

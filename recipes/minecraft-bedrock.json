@@ -1,38 +1,5 @@
 {
   "gameId": "minecraft-bedrock",
-  "localServer": {
-    "minecraftEula": true,
-    "ports": [
-      "19132/tcp",
-      "19140-19147/udp"
-    ],
-    "mounts": [
-      {
-        "source": "worlds",
-        "target": "/opt/bedrock/worlds"
-      },
-      {
-        "source": "server.properties",
-        "target": "/opt/bedrock/server.properties"
-      },
-      {
-        "source": "allowlist.json",
-        "target": "/opt/bedrock/allowlist.json"
-      },
-      {
-        "source": "permissions.json",
-        "target": "/opt/bedrock/permissions.json"
-      }
-    ],
-    "environment": {
-      "SERVER_UDP_PORTS": "{advertisedAddress}:19140-19147:19140-19147"
-    },
-    "files": {
-      "server.properties": "server-name=Bedrock Server\nonline-mode=true\nallow-list=true\nserver-port=19132\ntransport=nethernet\nserver-udp-ports={advertisedAddress}:19140-19147:19140-19147\nenable-lan-visibility=false\n",
-      "allowlist.json": "{allowListJson}\n",
-      "permissions.json": "[]\n"
-    }
-  },
   "arch": "x86_64",
   "runtimeOs": "linux",
   "directEntrypoint": true,

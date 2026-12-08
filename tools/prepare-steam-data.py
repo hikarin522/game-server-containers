@@ -20,7 +20,7 @@ def main():
     os.chdir("/data")
     files = {Path(path): text for path, text in recipe.get("files", {}).items()}
     directories = {path.parent for path in files}
-    directories.update(Path(m["source"]) for m in recipe["mounts"] if Path(m["source"]) not in files)
+    directories.update(Path(path) for path in recipe.get("directories", []))
     directories.update(parent for path in tuple(directories) for parent in path.parents)
     for directory in sorted(directories - {Path(".")}):
         directory.mkdir(exist_ok=True)

@@ -1,33 +1,6 @@
 {
   "gameId": "minecraft-java",
-  "localServer": {
-    "defaultImageId": "java21",
-    "minecraftEula": true,
-    "ports": [
-      "25565/tcp"
-    ],
-    "mounts": [
-      {
-        "source": "world",
-        "target": "/data"
-      }
-    ],
-    "command": [
-      "--stop-duration=150s",
-      "/opt/java/openjdk/bin/java",
-      "-Xms2G",
-      "-Xmx2G",
-      "-Duser.home=/data",
-      "-DbundlerRepoDir=/opt/game-engine/{javaVariant}/bundle",
-      "-Dlibdatachannel.native.datachannel-java.path=/opt/game-engine/paper/native/libdatachannel-java.so",
-      "-jar",
-      "/opt/game-engine/{javaVariant}/server.jar",
-      "nogui"
-    ],
-    "files": {
-      "world/eula.txt": "eula=true\n"
-    }
-  },
+  "defaultImageId": "java21",
   "arch": "arm64",
   "runtimeOs": "linux",
   "directEntrypoint": true,

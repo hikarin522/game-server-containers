@@ -1,23 +1,9 @@
 {
   "gameId": "icarus",
   "localServer": {
-    "ports": [
-      "17777/udp",
-      "27015/udp"
-    ],
-    "mounts": [
-      {
-        "source": "runtime",
-        "target": "/run/icarus"
-      },
-      {
-        "source": "proton",
-        "target": "/data/proton"
-      },
-      {
-        "source": "steam",
-        "target": "/data/steam"
-      }
+    "directories": [
+      "proton",
+      "steam"
     ],
     "files": {
       "runtime/Saved/Config/WindowsServer/ServerSettings.ini": "[/Script/Icarus.DedicatedServerSettings]\nSessionName=ICARUS Server\nJoinPassword={password}\nAdminPassword={adminPassword}\nMaxPlayers=8\n"

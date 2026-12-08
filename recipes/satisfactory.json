@@ -1,35 +1,11 @@
 {
   "gameId": "satisfactory",
   "localServer": {
-    "ports": [
-      "7777/tcp",
-      "7777/udp",
-      "8888/tcp"
-    ],
-    "mounts": [
-      {
-        "source": "home",
-        "target": "/home/steam"
-      },
-      {
-        "source": "saved",
-        "target": "/opt/satisfactory/FactoryGame/Saved"
-      },
-      {
-        "source": "mods",
-        "target": "/opt/satisfactory/FactoryGame/Mods"
-      },
-      {
-        "source": "configs",
-        "target": "/opt/satisfactory/FactoryGame/Configs"
-      }
-    ],
-    "command": [
-      "FactoryGame",
-      "-Port=7777",
-      "-ReliablePort=8888",
-      "-ExternalReliablePort=8888",
-      "-multihome=::"
+    "directories": [
+      "home",
+      "saved",
+      "mods",
+      "configs"
     ]
   },
   "arch": "x86_64",
