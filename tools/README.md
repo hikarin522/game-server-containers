@@ -14,6 +14,10 @@ Docker Compose で起動する手順はリポジトリの README を参照して
 
 このコマンドは `probe-versions.ps1` で配布元の版を調べ、`build-fixed-game-image-candidate.ps1` で取得した本体を照合してイメージを作ります。Takibi も同じ候補ビルドを呼び出します。
 
+Steam 配布の Satisfactory、Palworld、Valheim、Alchemy Factory、ICARUS は、版の照合・公開用の本体取得・Compose ビルドで [共通の SteamCMD](steamcmd/Dockerfile) を使います。各タイトルの `steam-body` が Steam App ID、対象 OS、必須ファイルを指定します。公開ビルドではダウンロード後に Steam のマニフェストの App ID と build ID を照合し、本体アーカイブの SHA-256 を確認します。Windows 版を動かす Alchemy Factory と ICARUS の GE-Proton ランタイムは、[共通のビルド定義](../games/proton/Dockerfile) から用意します。
+
+Minecraft Java は Mojang と PaperMC の配布 API から対象版の JAR を取得し、配布元のハッシュを確認します。Bedrock は Minecraft 公式の Linux サーバー ZIP を使います。両エディションで使う起動・管理用ツールは、[Minecraft 用のビルド定義](minecraft/Dockerfile) が配布元のバイナリを SHA-256 で検証して組み込みます。
+
 Minecraft Java の同梱クロスプレイプラグインは、対応を確認したゲーム版だけに含めます。新しい正式版に安定版 Paper が出た場合、プラグインの対応確認に先行して Java クライアント用のサーバーをビルドできます。
 
 ## Proton ランチャーの設定

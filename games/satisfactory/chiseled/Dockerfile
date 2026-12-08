@@ -1,20 +1,20 @@
 # syntax=docker/dockerfile:1
 FROM scratch AS official-body
-FROM game-source AS game
-ARG SATISFACTORY_BODY_SOURCE=wrapper
-ARG SATISFACTORY_BODY_SHA256=b12f976792974ce113924c25f7e1a22dddcaf56f44da91bf58cb8a323a8e7622
+FROM ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5 AS game
+ARG SATISFACTORY_BODY_SOURCE=archive
+ARG SATISFACTORY_BODY_SHA256
 USER 0
-RUN --mount=from=official-body,target=/official-body,readonly set -eu; \
+RUN --network=none --mount=from=official-body,target=/official-body,readonly set -eu; \
     mkdir /out; \
     case "$SATISFACTORY_BODY_SOURCE" in \
-        steam) cp -a /official-body/server/. /out/; rm -rf /out/steamapps ;; \
-        wrapper|archive) \
-            body=/opt/game-engine/payload/default/body.tar.gz; \
-            if [ "$SATISFACTORY_BODY_SOURCE" = archive ]; then body=/official-body/startup-cache.tar.gz; fi; \
+        steam) cp -a /official-body/server/. /out/ ;; \
+        archive) \
+            body=/official-body/startup-cache.tar.gz; \
             printf '%s  %s\n' "$SATISFACTORY_BODY_SHA256" "$body" | sha256sum -c -; \
             tar -xzf "$body" --no-same-owner -C /out ;; \
         *) exit 1 ;; \
     esac; \
+    rm -rf /out/steamapps; \
     chmod +x /out/Engine/Binaries/Linux/FactoryServer-Linux-Shipping; \
     if [ -f /out/Engine/Binaries/Linux/crashpad_handler ]; then chmod +x /out/Engine/Binaries/Linux/crashpad_handler; fi; \
     rm /out/FactoryServer.sh; \

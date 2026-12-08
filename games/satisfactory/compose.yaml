@@ -36,7 +36,6 @@ services:
       dockerfile: games/satisfactory/chiseled/Dockerfile
       additional_contexts:
         chiseled-root: service:chiseled-root
-        game-source: docker-image://docker.io/library/ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5
         official-body: service:steam-body
       args:
         SATISFACTORY_BODY_SOURCE: steam
@@ -61,15 +60,12 @@ services:
 x-release:
   images:
     - imageId: latest
-      source: 'docker.io/robtme/satisfactory-server@sha256:ac252dba41653eb21c6feed94b577f98fa152f5792b1aeff2ce11fe364355137'
       requestedVersion: latest
   startupCache:
     fixedImageBuild:
       contexts:
-        game-source: source
         official-body: artifact
       arguments:
         SATISFACTORY_BODY_SOURCE: archive
         SATISFACTORY_BODY_SHA256: 'artifact.sha256'
-    steamCmdPath: '/usr/bin/steamcmd'
     kind: steam

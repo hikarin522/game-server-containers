@@ -2,13 +2,14 @@
 $ErrorActionPreference = 'Stop'
 $tools = Split-Path -Parent $PSScriptRoot
 $fixture = [IO.Directory]::CreateTempSubdirectory('java-release-version-test-')
+$acquisitionDigest = 'sha256:' + ('b' * 64)
 $paper = @{ variantId = 'paper'; gameVersion = '26.3'; buildId = '273'; sourceVersion = 'paper:26.3:273' }
 $vanilla = @{ variantId = 'vanilla'; gameVersion = '26.3'; sourceVersion = 'vanilla:26.3' }
 $image = @{
     gameId = 'minecraft-java'; imageId = 'java25'; arch = 'arm64'; runtimeOs = 'linux'; directEntrypoint = $true
     requestedVersion = 'LATEST'; source = 'fixture/image@sha256:' + ('a' * 64)
     startupCache = @{
-        kind = 'installer'; installerPath = '/usr/bin/mc-image-helper'; fixedImageBuild = @{ buildWrapper = $true }
+        kind = 'installer'; fixedImageBuild = @{ buildWrapper = $true }
         variantCommands = @{ paper = 'install-paper'; vanilla = 'install-vanilla' }
         updateProbes = @{ paper = @{ kind = 'paper-build' }; vanilla = @{ kind = 'minecraft-release' } }
         requiredFile = '*.jar'
@@ -20,9 +21,14 @@ $image = @{
 function docker {
     switch ($args[0]) {
         'run' {
-            if (($args[-$expectedArguments.Count..-1] -join '|') -cne ($expectedArguments -join '|')) {
+            if ($args -cnotcontains $acquisitionDigest -or
+                ($args[-$expectedArguments.Count..-1] -join '|') -cne ($expectedArguments -join '|')) {
                 throw 'installer の引数が観測結果と違う'
             }
+        }
+        'image' {
+            if ($args[1] -ceq 'inspect') { $global:LASTEXITCODE = 1; return }
+            if ($args[1] -cne 'rm') { throw "予期しない docker image サブコマンド: $($args[1])" }
         }
         'cp' {
             if ($args[1].EndsWith('/startup-cache.tar.gz')) {
@@ -54,7 +60,7 @@ function docker {
 try {
     foreach ($observed in $paper, $vanilla) {
         $variant = $observed.variantId
-        $expectedArguments = @('/usr/bin/mc-image-helper', $image.startupCache.variantCommands[$variant], '26.3')
+        $expectedArguments = @($image.startupCache.variantCommands[$variant], '26.3')
         $files = @{ 'server.jar' = 'fixture' }
         if ($variant -ceq 'paper') {
             $expectedArguments += @('--build', '273')
@@ -63,15 +69,15 @@ try {
             $files['.vanilla-manifest.json'] = '{"minecraftVersion":"26.3"}'
         }
         $output = Join-Path $fixture.FullName $variant
-        & (Join-Path $tools 'acquire-image-body.ps1') -Image $image -VariantId $variant -ObservedVersion $observed -OutputDirectory $output
+        & (Join-Path $tools 'acquire-image-body.ps1') -Image $image -AcquisitionImageId $acquisitionDigest -VariantId $variant -ObservedVersion $observed -OutputDirectory $output
         $manifest = Get-Content -LiteralPath (Join-Path $output "startup-cache-java25-$variant.json") -Raw | ConvertFrom-Json
         if ($manifest.sourceVersion -cne $observed.sourceVersion) { throw '取得した版が観測結果と違う' }
     }
 
-    $expectedArguments = @('/usr/bin/mc-image-helper', 'install-paper', '26.3', '--build', '273')
+    $expectedArguments = @('install-paper', '26.3', '--build', '273')
     $files = @{ 'server.jar' = 'fixture'; '.papermc-manifest.json' = '{"minecraftVersion":"26.3","build":274}' }
     try {
-        & (Join-Path $tools 'acquire-image-body.ps1') -Image $image -VariantId paper -ObservedVersion $paper -OutputDirectory (Join-Path $fixture.FullName 'wrong-build')
+        & (Join-Path $tools 'acquire-image-body.ps1') -Image $image -AcquisitionImageId $acquisitionDigest -VariantId paper -ObservedVersion $paper -OutputDirectory (Join-Path $fixture.FullName 'wrong-build')
         throw '別の Paper build を受け入れた'
     } catch {
         if ($_.Exception.Message -cne '検知版と取得した本体版が一致しない') { throw }
@@ -97,16 +103,22 @@ function Get-MinecraftVersionPair($Image) {
 }
 '@
     $acquire = @'
-param($Image, $VariantId, $ObservedVersion, $OutputDirectory)
+param($Image, $VariantId, $ObservedVersion, $OutputDirectory, $AcquisitionImageId)
+if ($AcquisitionImageId -cne $acquisitionDigest) { throw '取得にビルド済みのイメージを渡していない' }
 if ($ObservedVersion.gameVersion -cne '26.3' -or $ObservedVersion.variantId -cne $VariantId) { throw '選んだ版を取得に渡していない' }
 if ($VariantId -ceq 'vanilla') { throw '両方の取得を確認しました' }
 if ($ObservedVersion.buildId -cne '273') { throw '選んだ Paper build を取得に渡していない' }
 [void][IO.Directory]::CreateDirectory($OutputDirectory)
-$manifest = @{ variantId = $VariantId; sourceVersion = $ObservedVersion.sourceVersion; sha256 = 'a' * 64 }
+$manifest = @{ variantId = $VariantId; sourceVersion = $ObservedVersion.sourceVersion; acquisitionImageId = $AcquisitionImageId; sha256 = 'a' * 64 }
 [IO.File]::WriteAllText((Join-Path $OutputDirectory 'startup-cache-java25-paper.json'), ($manifest | ConvertTo-Json))
 '@
     [IO.File]::WriteAllText((Join-Path $scriptDirectory 'get-java-release-versions.ps1'), $selector)
     [IO.File]::WriteAllText((Join-Path $scriptDirectory 'acquire-image-body.ps1'), $acquire)
+    [IO.File]::WriteAllText((Join-Path $scriptDirectory 'build-acquisition-image.ps1'), @'
+param($Image, $Tag, $Platform)
+if ($Image.imageId -cne 'java25' -or $Platform -cne 'linux/arm64') { throw '取得イメージのビルド入力が違う' }
+$acquisitionDigest
+'@)
     try {
         & (Join-Path $scriptDirectory 'build-fixed-game-image-candidate.ps1') -Image $image -UseAcquiredVersions -OutputDirectory (Join-Path $fixture.FullName 'selected-versions')
         throw '選んだ版で両方の取得を呼び出していない'

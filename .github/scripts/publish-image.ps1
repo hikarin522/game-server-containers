@@ -25,6 +25,7 @@ if (!$digest) {
         if ($variant.Count -ne 1) { throw '本体の照合結果を特定できません' }
         $suffix = if ($variant[0].variantId) { "-$($variant[0].variantId)" } else { '' }
         $manifest = Get-Content -Raw (Join-Path $dir "startup-cache-$($image.imageId)$suffix.json") | ConvertFrom-Json
+        Confirm-AcquisitionImage $manifest
         if ($manifest.gameId -cne $image.gameId -or $manifest.imageId -cne $image.imageId -or
             $manifest.arch -cne $image.arch -or $manifest.variantId -cne $variant[0].variantId -or
             $manifest.sourceVersion -cne $variant[0].sourceVersion -or $manifest.sha256 -cnotmatch '^[a-f0-9]{64}$') {

@@ -1,6 +1,5 @@
 ARG BEDROCK_ARTIFACT_SOURCE=engine
-ARG BEDROCK_SOURCE=docker.io/itzg/minecraft-bedrock-server@sha256:8563b123e985fe664f2c3f2310105aac9ba8fb22882902c9051b8914114a0749
-FROM ${BEDROCK_SOURCE} AS source
+FROM minecraft-tools AS source
 
 FROM source AS download-builder
 ARG BEDROCK_METADATA_URL
@@ -53,6 +52,7 @@ USER 1000:1000
 
 FROM base AS game
 COPY --from=upstream /usr/local/bin/mc-server-runner /usr/local/bin/mc-server-runner
+COPY --from=upstream /usr/share/doc/mc-server-runner/ /usr/share/doc/mc-server-runner/
 EXPOSE 19132/tcp 19140-19147/udp
 STOPSIGNAL SIGTERM
 LABEL io.github.hikarin522.game-server-containers.bedrock.chiseled="true" \

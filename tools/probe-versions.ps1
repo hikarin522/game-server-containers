@@ -36,28 +36,27 @@ try {
     $images = @(Get-PublicImageRecipes -GameId $GameId | Where-Object { -not $ImageId -or $_.imageId -ceq $ImageId })
     if (-not $images.Count) { throw 'レシピがありません' }
     $responses = @{}
-    $steamMetadata = @{}
-    $steamRequests = foreach ($image in $images) {
-        foreach ($probe in $image.startupCache.updateProbes.Values) {
-            if ($probe.kind -ceq 'steam-public') {
-                [pscustomobject]@{ probe = $probe; appId = [string]$image.startupCache.steamAppId }
+    $steamMetadata = $null
+    $steamImages = @($images | Where-Object { $_.startupCache.kind -ceq 'steam' })
+    if ($steamImages.Count) {
+        $tag = 'game-server-download:probe-' + [guid]::NewGuid().ToString('N')
+        try {
+            $id = & "$PSScriptRoot/build-acquisition-image.ps1" -Image $steamImages[0] -Tag $tag -Platform linux/amd64
+            $arguments = @('run', '--rm', '--pull=never', '--platform', 'linux/amd64', '--entrypoint', '/usr/local/bin/steamcmd', $id,
+                '+@ShutdownOnFailedCommand', '1', '+@NoPromptForPassword', '1', '+login', 'anonymous', '+app_info_update', '1')
+            foreach ($appId in @($steamImages | ForEach-Object { $_.startupCache.steamAppId } | Sort-Object -Unique)) {
+                if ($appId -cnotmatch '^[0-9]+\z') { throw 'Steam app ID が不正です' }
+                $arguments += @('+app_info_print', $appId)
             }
+            $response = & docker @arguments '+quit' 2>&1
+            if ($LASTEXITCODE) { throw 'SteamCMD で app_info を取得できませんでした' }
+            $steamMetadata = Join-Path $temporary 'steam-appinfo.txt'
+            [IO.File]::WriteAllText($steamMetadata, ($response -join [Environment]::NewLine))
+        } catch {
+            Write-Warning $_.Exception.Message
+        } finally {
+            & docker image rm --no-prune $tag 2>$null | Out-Null
         }
-    }
-    foreach ($group in ($steamRequests | Group-Object { $_.probe.probeImage + '|' + $_.probe.probeCommand })) {
-        $probe = $group.Group[0].probe
-        if ($probe.probeImage -cnotmatch '^[a-z0-9][a-z0-9._/-]+@sha256:[a-f0-9]{64}\z' -or $probe.probeCommand -cnotmatch '^/[A-Za-z0-9._/-]+\z') { throw 'SteamCMD のイメージ指定が不正です' }
-        $appIds = @($group.Group.appId | Sort-Object -Unique)
-        $arguments = @('run', '--rm', '--platform', 'linux/amd64', '--entrypoint', $probe.probeCommand, $probe.probeImage, '+@ShutdownOnFailedCommand', '1', '+@NoPromptForPassword', '1', '+login', 'anonymous', '+app_info_update', '1')
-        foreach ($appId in $appIds) {
-            if ($appId -cnotmatch '^[0-9]+\z') { throw 'Steam app ID が不正です' }
-            $arguments += @('+app_info_print', $appId)
-        }
-        $response = & docker @arguments '+quit' 2>&1
-        if ($LASTEXITCODE -ne 0) { continue }
-        $path = Join-Path $temporary ([guid]::NewGuid().ToString('N'))
-        [IO.File]::WriteAllText($path, ($response -join [Environment]::NewLine))
-        $steamMetadata[$group.Name] = $path
     }
     $observations = [Collections.Generic.List[object]]::new()
     $failed = [Collections.Generic.List[string]]::new()
@@ -73,7 +72,7 @@ try {
                 $version = $image.requestedVersion
                 switch -CaseSensitive ($probe.kind) {
                     'steam-public' {
-                        $path = $steamMetadata[$probe.probeImage + '|' + $probe.probeCommand]
+                        $path = $steamMetadata
                         if (-not $path) { throw 'SteamCMD で app_info を取得できませんでした' }
                         $probe.appId = [string]$image.startupCache.steamAppId
                     }

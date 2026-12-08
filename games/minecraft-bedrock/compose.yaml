@@ -8,7 +8,6 @@ services:
       provenance: false
       args:
         BEDROCK_ARTIFACT_SOURCE: download
-        BEDROCK_SOURCE: &bedrock-source docker.io/itzg/minecraft-bedrock-server@sha256:8563b123e985fe664f2c3f2310105aac9ba8fb22882902c9051b8914114a0749
         BEDROCK_METADATA_URL: &bedrock-metadata https://net.web.minecraft-services.net/api/v1.0/download/links
         BEDROCK_DOWNLOAD_TYPE: &bedrock-type serverBedrockLinux
         GAME_DOWNLOAD_URL_PATTERN: &bedrock-url-pattern '^https://www\.minecraft\.net/bedrockdedicatedserver/bin-linux/bedrock-server-([0-9.]+)\.zip$'
@@ -17,6 +16,7 @@ services:
           definitions/ structures/ treatments/ world_templates/ premium_cache/ minecraftpe/
       additional_contexts:
         chiseled-root: service:chiseled-root
+        minecraft-tools: service:configure
     depends_on:
       configure:
         condition: service_completed_successfully
@@ -32,7 +32,11 @@ services:
     stop_grace_period: 180s
 
   configure:
-    image: *bedrock-source
+    build:
+      context: ../..
+      dockerfile: tools/minecraft/Dockerfile
+      args:
+        SOURCE_IMAGE: &bedrock-source docker.io/library/ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5
     platform: linux/amd64
     user: "0"
     network_mode: none

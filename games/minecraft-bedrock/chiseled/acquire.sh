@@ -4,13 +4,13 @@ metadata_url=$1
 download_type=$2
 shift 2
 
-url=$(curl -fsSL "$metadata_url" | jq -er --arg kind "$download_type" '
+url=$(curl --http1.1 -fsSL "$metadata_url" | jq -er --arg kind "$download_type" '
     [.result.links[] | select(.downloadType == $kind)]
     | select(length == 1) | .[0].downloadUrl')
 [[ "$url" =~ $GAME_DOWNLOAD_URL_PATTERN ]]
 version="${BASH_REMATCH[1]}"
 mkdir -p /tmp/game-download /tmp/game-source
-curl -fsSL -A 'itzg/minecraft-bedrock-server' "$url" -o /tmp/official-body.zip
+curl --http1.1 -fsSL --retry 2 -A 'GameServerContainers/1.0' "$url" -o /tmp/official-body.zip
 source_sha=$(sha256sum /tmp/official-body.zip | cut -d ' ' -f 1)
 cd /tmp/game-source
 unzip -q /tmp/official-body.zip

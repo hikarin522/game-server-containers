@@ -1,11 +1,8 @@
 # syntax=docker/dockerfile:1
-# SOURCE_IMAGE は Linux amd64 の取得元を指定する。
-ARG SOURCE_IMAGE=scratch
-FROM ${SOURCE_IMAGE} AS source
 FROM scratch AS official-body
 
-FROM source AS engine-layout
-ARG PALWORLD_BODY_SOURCE=wrapper
+FROM ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5 AS engine-layout
+ARG PALWORLD_BODY_SOURCE=archive
 ARG PALWORLD_BODY_SHA256
 USER 0
 # Steam の Linux 起動スクリプトが行う steamclient の配置をビルド時に行う。
@@ -13,7 +10,6 @@ USER 0
 RUN --mount=from=official-body,target=/official-body,readonly set -eu; \
     case "$PALWORLD_BODY_SOURCE" in \
         steam) mkdir -p /palworld; cp -a /official-body/server/Engine /official-body/server/Pal /official-body/server/linux64 /palworld/ ;; \
-        wrapper) ;; \
         archive) \
             body=/official-body/startup-cache.tar.gz; \
             printf '%s  %s\n' "$PALWORLD_BODY_SHA256" "$body" | sha256sum -c -; \

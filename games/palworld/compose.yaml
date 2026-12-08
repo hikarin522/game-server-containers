@@ -41,11 +41,9 @@ services:
       dockerfile: games/palworld/Dockerfile.chiseled
       additional_contexts:
         chiseled-root: service:chiseled-root
-        game-source: docker-image://docker.io/library/ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5
         official-body: service:steam-body
       args:
         PALWORLD_BODY_SOURCE: steam
-        SOURCE_IMAGE: game-source
     depends_on:
       init-data:
         condition: service_completed_successfully
@@ -63,18 +61,13 @@ services:
 x-release:
   images:
     - imageId: stable
-      source: 'docker.io/thijsvanloef/palworld-server-docker@sha256:86fc7470949f6fcc931cb6443f61facc79bacc09e3f40d46e628d9e1ef6e56cd'
       requestedVersion: latest
   startupCache:
     fixedImageBuild:
       target: game
       contexts:
-        game-source: source
         official-body: artifact
       arguments:
-        SOURCE_IMAGE: game-source
         PALWORLD_BODY_SOURCE: archive
         PALWORLD_BODY_SHA256: 'artifact.sha256'
-    user: '1000:1000'
-    steamCmdPath: '/home/steam/steamcmd/steamcmd.sh'
     kind: steam

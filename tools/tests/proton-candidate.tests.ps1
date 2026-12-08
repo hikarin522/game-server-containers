@@ -7,12 +7,21 @@ $root = [IO.Directory]::CreateTempSubdirectory('proton-builder-test-')
 try {
     $scripts = [IO.Directory]::CreateDirectory((Join-Path $root 'tools')).FullName
     Copy-Item -LiteralPath (Join-Path $tools 'build-fixed-game-image-candidate.ps1') -Destination $scripts
+    $acquisitionDigest = 'sha256:' + ('c' * 64)
+    [IO.File]::WriteAllText((Join-Path $scripts 'build-acquisition-image.ps1'), @'
+param($Image,$Tag,$Platform)
+if ($Image.startupCache.kind -cne 'steam' -or $Tag -notlike 'game-server-download:build-*' -or $Platform -cne 'linux/amd64') {
+    throw 'SteamCMD のビルド入力が違う'
+}
+$acquisitionDigest
+'@)
     $acquire = @'
-param($Image,$VariantId,$OutputDirectory)
+param($Image,$VariantId,$OutputDirectory,$AcquisitionImageId)
+if ($AcquisitionImageId -cne $acquisitionDigest) { throw '取得にビルド済み SteamCMD を渡していない' }
 [void][IO.Directory]::CreateDirectory($OutputDirectory)
 $artifact = @{ gameId=$Image.gameId; imageId='ge-proton'; arch='x86_64'; variantId=''
   steamBuildId='123'; steamAppId=$Image.startupCache.steamAppId; sourceVersion='steam:public:123'
-  imageDigest=($Image.source -split '@',2)[1]; sha256='a'*64 }
+  imageDigest=$AcquisitionImageId; acquisitionImageId=$AcquisitionImageId; sha256='a'*64 }
 [IO.File]::WriteAllText((Join-Path $OutputDirectory 'startup-cache-ge-proton.json'),($artifact | ConvertTo-Json))
 [IO.File]::WriteAllText((Join-Path $OutputDirectory 'startup-cache.tar.gz'),'fixture')
 '@
@@ -62,16 +71,21 @@ if ($Architecture -cne 'amd64' -or -not $Slices) { throw 'rootfs の構成が違
             $argsText = $build -join ' '
             $contexts = $image.startupCache.fixedImageBuild.contexts
             foreach ($context in $contexts.GetEnumerator()) {
-                $source = if ($context.Value -ceq 'source') { "docker-image://$($image.source)" } else { (Join-Path $output 'body') }
-                if ($build -cnotcontains "$($context.Key)=$source") { throw "本体の入力が違う: $argsText" }
+                if ($context.Value -ceq 'artifact' -and $build -cnotcontains "$($context.Key)=$(Join-Path $output 'body')") {
+                    throw "本体の入力が違う: $argsText"
+                }
             }
             $suffix = ($gameTag -split ':candidate-')[1]
             $xvfbTag = "local-$launcher-xvfb:candidate-$suffix"
             $rootTag = "game-server-rootfs:$launcher-$suffix"
-            if ($builtTags.Count -ne 2 -or $build -cnotcontains "xvfb-source=docker-image://$xvfbTag" -or
+            $proton = @($builtTags.GetEnumerator() | Where-Object { $_.Value -like '*/games/proton/Dockerfile' -or $_.Value -like '*\games\proton\Dockerfile' })
+            if ($builtTags.Count -ne 3 -or $proton.Count -ne 1 -or
+                $build -cnotcontains "proton-source=docker-image://$($proton[0].Key)" -or $removed -cnotcontains $proton[0].Key -or
+                $build -cnotcontains "xvfb-source=docker-image://$xvfbTag" -or
                 $build -cnotcontains "chiseled-root=docker-image://$rootTag" -or $build -cnotcontains ('BODY_SHA256='+('a'*64)) -or
                 $build -cnotcontains 'STEAM_BUILD_ID=123' -or $argsText -notlike '*--target game*' -or
                 $removed -cnotcontains $xvfbTag -or $removed -cnotcontains $rootTag -or
+                $removed -cnotcontains "game-server-download:build-$suffix" -or
                 -not (Test-Path -LiteralPath (Join-Path $output "$launcher-root"))) { throw "ビルド入力または後片付けが違う: $argsText" }
             if ($labelVersion -cne 'steam:public:123') {
                 if ("$failure" -notlike '*証跡*' -or $removed -cnotcontains $gameTag) { throw '版が違うイメージを保持した' }
