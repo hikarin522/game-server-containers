@@ -7,6 +7,7 @@ try {
     $scripts = [IO.Directory]::CreateDirectory((Join-Path $root 'tools')).FullName
     Copy-Item -LiteralPath (Join-Path $tools 'build-fixed-game-image-candidate.ps1') -Destination $scripts
     Copy-Item -LiteralPath (Join-Path $tools 'get-image-recipes.ps1') -Destination $scripts
+    Copy-Item -LiteralPath (Join-Path $tools 'steamcmd') -Destination $scripts -Recurse
     foreach ($game in 'alchemy-factory','icarus') {
         $dir = [IO.Directory]::CreateDirectory((Join-Path $root "games/$game")).FullName
         $compose = [IO.File]::ReadAllText((Join-Path $tools "../games/$game/compose.yaml")).Replace("`r`n","`n")

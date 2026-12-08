@@ -3,6 +3,18 @@ $ErrorActionPreference = 'Stop'
 $tools = Split-Path -Parent $PSScriptRoot
 . (Join-Path $tools 'get-image-recipes.ps1')
 $allImages = @(Get-PublicImageRecipes)
+& {
+    function Get-FileHash($Algorithm, $LiteralPath) {
+        if ($packerChanged -and $LiteralPath.EndsWith('pack-game-body.sh')) { return @{ Hash='f'*64 } }
+        Microsoft.PowerShell.Utility\Get-FileHash -Algorithm $Algorithm -LiteralPath $LiteralPath
+    }
+    foreach ($kind in 'steam','installer','official-zip') {
+        $packerChanged = $false
+        $before = Get-PublicAcquisitionRecipeSha256 $kind
+        $packerChanged = $true
+        if ((Get-PublicAcquisitionRecipeSha256 $kind) -ceq $before) { throw "共通梱包スクリプトの変更が取得証跡に含まれていない: $kind" }
+    }
+}
 $steamImages = @($allImages | Where-Object { $_.startupCache.kind -ceq 'steam' })
 $expectedApps = @{
     'alchemy-factory' = @('4550060', 'windows', 'AlchemyFactoryServer.exe')
