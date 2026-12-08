@@ -1,7 +1,7 @@
 #!/bin/sh
 # ビルドした launcher ステージを root で起動し、このスクリプトを /bin/sh に渡す。
 set -eu
-mkdir -p /opt/proton-launcher /sim
+mkdir -p /opt/proton-launcher /opt/wine-stable/bin /sim
 cat > /opt/proton-launcher/launcher.json <<'JSON'
 {"executable":"/game/server.exe","workingDirectory":"/sim","machineIdPath":"/tmp/mock-machine-id","arguments":["default-game-argument"]}
 JSON
@@ -10,23 +10,23 @@ cat > /usr/bin/Xvfb <<'SH'
 echo 21
 exec sleep 120
 SH
-cat > /usr/bin/python3.12 <<'SH'
+cat > /opt/wine-stable/bin/wine <<'SH'
 #!/bin/sh
 printf '%s\n' "$@" > /tmp/mock-game-args
 printf "%s\\n" "$HOME" > /tmp/observed-home
 exit 23
 SH
-chmod +x /usr/bin/Xvfb /usr/bin/python3.12
+chmod +x /usr/bin/Xvfb /opt/wine-stable/bin/wine
 export HOME=/sim/home STEAM_COMPAT_CLIENT_INSTALL_PATH=/sim/steam STEAM_COMPAT_DATA_PATH=/sim/proton
 status=0
 /out/ProtonLauncher --help -- -log 'server name' || status=$?
 test "$status" = 23
-printf '%s\n' /opt/proton/proton run /game/server.exe --help -- -log 'server name' > /tmp/expected
+printf '%s\n' /game/server.exe --help -- -log 'server name' > /tmp/expected
 diff /tmp/expected /tmp/mock-game-args
 status=0
 /out/ProtonLauncher || status=$?
 test "$status" = 23
-printf '%s\n' /opt/proton/proton run /game/server.exe default-game-argument > /tmp/expected
+printf '%s\n' /game/server.exe default-game-argument > /tmp/expected
 diff /tmp/expected /tmp/mock-game-args
 export GAME_SERVER_LAUNCHER__Steam__Home=/sim/override-home
 export GAME_SERVER_LAUNCHER__Arguments__0=changed
@@ -45,29 +45,28 @@ test "$status" = 1
 test ! -s /tmp/out
 grep -q 'パスまたは起動引数が不正です' /tmp/err
 # Wine の終了要求が届くまでゲームを動かし、両方が同じ HOME / WINEPREFIX を使うことを確認する。
-cat > /usr/bin/python3.12 <<'SH'
+cat > /opt/wine-stable/bin/wine <<'SH'
 #!/bin/sh
 touch /tmp/game-running
 while [ ! -e /tmp/session-ended ]; do sleep 0.1; done
 SH
-mkdir -p /opt/proton/files/lib/wine/x86_64-unix /opt/proton/files/bin
-cat > /opt/proton/files/lib/wine/x86_64-unix/wine-preloader <<'SH'
+cat > /opt/wine-stable/bin/wineboot <<'SH'
 #!/bin/sh
 set -eu
 test "$HOME" = /sim/override-home
 test "$WINEPREFIX" = /sim/proton/pfx
-test "$3" = --end-session
-test "$4" = --shutdown
+test "$1" = --end-session
+test "$2" = --shutdown
 touch /tmp/session-ended
 SH
-cat > /opt/proton/files/bin/wineserver <<'SH'
+cat > /opt/wine-stable/bin/wineserver <<'SH'
 #!/bin/sh
 set -eu
 test "$1" = -w
 test -f /tmp/session-ended
 touch /tmp/wineserver-waited
 SH
-chmod +x /opt/proton/files/lib/wine/x86_64-unix/wine-preloader /opt/proton/files/bin/wineserver
+chmod +x /opt/wine-stable/bin/wineboot /opt/wine-stable/bin/wineserver
 /out/ProtonLauncher > /tmp/shutdown-log &
 launcher=$!
 for attempt in $(seq 1 100); do

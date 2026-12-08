@@ -14,9 +14,9 @@ Docker Compose で起動する手順はリポジトリの README を参照して
 
 このコマンドは `probe-versions.ps1` で配布元の版を調べ、`build-fixed-game-image-candidate.ps1` で取得した本体を照合してイメージを作ります。Takibi も同じ候補ビルドを呼び出します。
 
-Steam 配布の Satisfactory、Palworld、Valheim、Alchemy Factory、ICARUS は、版の照合・公開用の本体取得・Compose ビルドで [共通の SteamCMD](steamcmd/Dockerfile) を使います。各タイトルの `steam-body` が Steam App ID、対象 OS、必須ファイルを指定します。公開ビルドではダウンロード後に Steam のマニフェストの App ID と build ID を照合し、本体アーカイブの SHA-256 を確認します。Alchemy Factory と ICARUS の GE-Proton と Xvfb は、公開用ビルドでも各ゲームの `compose.yaml` が参照するサービスをビルドします。構築元やビルド引数の変更は、その Compose サービスに反映してください。
+Steam 配布の Satisfactory、Palworld、Valheim、Alchemy Factory、ICARUS は、版の照合・公開用の本体取得・Compose ビルドで [共通の SteamCMD](steamcmd/Dockerfile) を使います。各タイトルの `steam-body` が Steam App ID、対象 OS、必須ファイルを指定します。公開ビルドではダウンロード後に Steam のマニフェストの App ID と build ID を照合し、本体アーカイブの SHA-256 を確認します。Alchemy Factory と ICARUS の WineHQ Wine 11.0 と Xvfb は、公開用ビルドでも各ゲームの `compose.yaml` が参照するサービスをビルドします。互換性のため、公開イメージ ID `ge-proton` と既存の Wine prefix の保存先は維持します。構築元やビルド引数の変更は、その Compose サービスに反映してください。
 
-Minecraft Java は Mojang と PaperMC の配布 API から対象版の JAR を取得し、配布元のハッシュを確認します。Bedrock は Minecraft 公式の Linux サーバー ZIP を使います。両エディションで使う起動・管理用ツールは、[Minecraft 用のビルド定義](minecraft/Dockerfile) が配布元のバイナリを SHA-256 で検証して組み込みます。
+Minecraft Java は Mojang と PaperMC の配布 API から対象版の JAR を取得し、配布元のハッシュを確認します。Bedrock は Minecraft 公式の Linux サーバー ZIP を使います。[Minecraft 用のビルド定義](minecraft/Dockerfile) は、このリポジトリの Go ソースから対象 CPU 用の起動・管理コマンドをビルドします。起動コマンドは SIGTERM を受けるとゲームの標準入力に `stop` を送り、Bedrock では FIFO からのコンソール入力も転送します。Java 用の `rcon-cli` はコンテナ内の RCON に接続し、設定コンテナが生成するパスワードか `RCON_PASSWORD` を使用します。
 
 Java、Bedrock、Steam の本体は同じ [梱包スクリプト](steamcmd/pack-game-body.sh) で tar.gz にし、ファイルとディレクトリの件数、展開時のバイト数を記録します。公開前には保存したアーカイブを読み直し、その記録と内容が一致することを検証します。
 

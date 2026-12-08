@@ -51,11 +51,10 @@ ENV HOME=/opt/bedrock \
 USER 1000:1000
 
 FROM base AS game
-COPY --from=upstream /usr/local/bin/mc-server-runner /usr/local/bin/mc-server-runner
-COPY --from=upstream /usr/share/doc/mc-server-runner/ /usr/share/doc/mc-server-runner/
+COPY --from=upstream /usr/local/bin/minecraft-console /usr/local/bin/minecraft-console
 EXPOSE 19132/tcp 19140-19147/udp
 STOPSIGNAL SIGTERM
 LABEL io.github.hikarin522.game-server-containers.bedrock.chiseled="true" \
       io.github.hikarin522.game-server-containers.direct-entrypoint="1"
-ENTRYPOINT ["/usr/local/bin/mc-server-runner"]
+ENTRYPOINT ["/usr/local/bin/minecraft-console"]
 CMD ["--detach-stdin", "--named-pipe", "/tmp/bedrock-console", "--stop-duration", "120s", "/opt/bedrock/bedrock_server"]

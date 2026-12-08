@@ -5,8 +5,9 @@ function Get-PublicAcquisitionRecipeSha256([string]$Kind) {
         'official-zip' { 'minecraft/Dockerfile'; '../games/minecraft-bedrock/chiseled/acquire.sh' }
         default { throw "本体取得の種類が不正: $Kind" }
     }
+    if ($Kind -cne 'steam') { $files += 'minecraft/console/main.go', 'minecraft/rcon/main.go' }
     $files += 'steamcmd/pack-game-body.sh'
-    # Dockerfile・取得スクリプト・共通梱包スクリプトの順に、各 SHA-256 のバイナリ表現を連結してハッシュする。
+    # 取得イメージのビルド入力を固定順で照合する。
     $hashes = foreach ($file in $files) { (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $PSScriptRoot $file)).Hash }
     return [Convert]::ToHexStringLower([Security.Cryptography.SHA256]::HashData([Convert]::FromHexString($hashes -join '')))
 }

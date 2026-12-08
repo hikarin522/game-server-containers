@@ -6,8 +6,6 @@ namespace GameServerContainers.Launchers;
 
 internal sealed class SignalShutdownLauncher(IOptions<ProtonLaunchConfiguration> options, ProtonRuntime runtime)
 {
-    private const string Proton = "/opt/proton";
-    private const string Wine = Proton + "/files/lib/wine/x86_64-unix/wine";
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(45);
     private static readonly TimeSpan HelperTimeout = TimeSpan.FromSeconds(15);
 
@@ -30,35 +28,33 @@ internal sealed class SignalShutdownLauncher(IOptions<ProtonLaunchConfiguration>
             var displayName = await ProtonRuntime.WaitForDisplayAsync(display, stop.Token);
 
             stop.Token.ThrowIfCancellationRequested();
-            using var proton = runtime.StartGame(configuration.Executable, configuration.WorkingDirectory, displayName, arguments);
+            using var game = runtime.StartGame(configuration.Executable, configuration.WorkingDirectory, displayName, arguments);
             try
             {
-                var exited = proton.WaitForExitAsync();
+                var exited = game.WaitForExitAsync();
                 try
                 {
                     await exited.WaitAsync(stop.Token);
-                    return proton.ExitCode;
+                    return game.ExitCode;
                 }
                 catch (OperationCanceledException) when (stop.IsCancellationRequested)
                 {
                     // 通常停止では Wine のセッション終了を要求し、ゲームと Wine の終了を両方確認する。
                 }
 
-                var shutdown = new ProcessStartInfo(Wine + "-preloader")
+                var shutdown = new ProcessStartInfo(ProtonRuntime.WineBin + "/wineboot")
                 {
-                    ArgumentList = { Wine, @"C:\windows\system32\wineboot.exe", "--end-session", "--shutdown" },
+                    ArgumentList = { "--end-session", "--shutdown" },
                 };
-                shutdown.Environment["LD_LIBRARY_PATH"] = Proton + "/files/lib";
-                shutdown.Environment["WINELOADERNOEXEC"] = "1";
                 await RunWineHelperAsync(shutdown, compatData, displayName);
                 await exited.WaitAsync(StopTimeout);
-                if (proton.ExitCode != 0)
+                if (game.ExitCode != 0)
                 {
-                    Console.Error.WriteLine($"ゲームの終了に失敗しました (Proton exit={proton.ExitCode})");
-                    return proton.ExitCode;
+                    Console.Error.WriteLine($"ゲームの終了に失敗しました (Wine exit={game.ExitCode})");
+                    return game.ExitCode;
                 }
 
-                var wait = new ProcessStartInfo(Proton + "/files/bin/wineserver")
+                var wait = new ProcessStartInfo(ProtonRuntime.WineBin + "/wineserver")
                 {
                     ArgumentList = { "-w" },
                 };
@@ -68,7 +64,7 @@ internal sealed class SignalShutdownLauncher(IOptions<ProtonLaunchConfiguration>
             }
             finally
             {
-                LinuxProcess.TerminateAndWait(proton, HelperTimeout);
+                LinuxProcess.TerminateAndWait(game, HelperTimeout);
             }
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)

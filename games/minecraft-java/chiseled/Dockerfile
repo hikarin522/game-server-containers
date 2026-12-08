@@ -47,13 +47,11 @@ FROM base AS game
 COPY --from=engine /tmp/chiseled-crossplay/ /opt/game-engine/paper/crossplay/
 COPY --from=engine /opt/java/openjdk/ /opt/java/openjdk/
 COPY --from=engine /tmp/chiseled-engine/ /opt/game-engine/
-COPY --from=engine /usr/local/bin/rcon-cli /usr/local/bin/mc-server-runner /usr/local/bin/
-COPY --from=engine /usr/share/doc/mc-server-runner/ /usr/share/doc/mc-server-runner/
-COPY --from=engine /usr/share/doc/rcon-cli/ /usr/share/doc/rcon-cli/
+COPY --from=engine /usr/local/bin/rcon-cli /usr/local/bin/minecraft-console /usr/local/bin/
 COPY --from=vanilla-bundle /tmp/chiseled-engine/vanilla/bundle/ /opt/game-engine/vanilla/bundle/
 ENV PATH=/opt/java/openjdk/bin:/usr/local/bin JAVA_HOME=/opt/java/openjdk
 EXPOSE 25565/tcp 19132/tcp 19132/udp
 STOPSIGNAL SIGTERM
 LABEL io.github.hikarin522.game-server-containers.direct-entrypoint="1"
-ENTRYPOINT ["/usr/local/bin/mc-server-runner"]
+ENTRYPOINT ["/usr/local/bin/minecraft-console"]
 CMD ["--stop-duration=150s", "/opt/java/openjdk/bin/java", "-Xms2G", "-Xmx2G", "-Duser.home=/data", "-DbundlerRepoDir=/opt/game-engine/paper/bundle", "-Dlibdatachannel.native.datachannel-java.path=/opt/game-engine/paper/native/libdatachannel-java.so", "-jar", "/opt/game-engine/paper/server.jar", "nogui"]

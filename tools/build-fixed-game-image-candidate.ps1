@@ -70,7 +70,7 @@ try {
   $launcher = $recipe.protonLauncher
   if ($launcher) {
     if ($launcher -cnotmatch '^[a-z0-9-]+\z' -or $imageId -cne 'ge-proton' -or $platform -cne 'linux/amd64') {
-      throw "GE-Proton のビルド設定が不正: $identity"
+      throw "WineHQ Wine 11.0 のビルド設定が不正: $identity"
     }
     $rootTag = "game-server-rootfs:$launcher-$tagSuffix"
     $reference = "local-$launcher-game:candidate-$tagSuffix"
@@ -114,7 +114,7 @@ try {
         $artifact.steamBuildId -cnotmatch '^[0-9]+\z' -or $artifact.sourceVersion -cne "steam:public:$($artifact.steamBuildId)" -or
         $artifact.imageDigest -cne $acquisitionId -or
         -not (Test-Path -LiteralPath (Join-Path $artifactDirectories[0] 'startup-cache.tar.gz') -PathType Leaf)) {
-      throw "GE-Proton の本体・版・取得元が一致しない: $identity"
+      throw "WineHQ Wine 11.0 の本体・版・取得元が一致しない: $identity"
     }
     $helperTags = @{ 'xvfb-source' = $xvfbTag; 'proton-source' = $protonTag }
     $services = @($recipe.helperServices.Values | Sort-Object -Unique)
@@ -204,7 +204,7 @@ try {
   if ($launcher -and ($builtPlatform.Config.User -cne '1000:1000' -or
       ($builtPlatform.Config.Entrypoint -join ',') -cne "/usr/bin/tini,--,/usr/local/bin/$launcher-launch" -or
       $builtPlatform.Config.Labels.'io.github.hikarin522.game-server-containers.source-version' -cne $artifact.sourceVersion)) {
-    throw "GE-Proton 候補の起動設定または Steam build の証跡が一致しない: $identity"
+    throw "WineHQ Wine 11.0 候補の起動設定または Steam build の証跡が一致しない: $identity"
   }
   $release = @{ fixedImageReference = $reference; fixedImageId = $built.Id }
 
