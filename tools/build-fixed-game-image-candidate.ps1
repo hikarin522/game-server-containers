@@ -24,11 +24,25 @@ if ($Image.startupCache.kind -ceq 'installer') { $variants = @($Image.startupCac
 if (-not $variants.Count -or ($recipe.useCustomBuilder -and $variants.Count -ne 1)) {
   throw "全 variant の検知版が必要: $identity"
 }
-if (-not $UseAcquiredVersions) {
+$usesInstaller = $Image.startupCache.kind -ceq 'installer'
+if ($UseAcquiredVersions -and $usesInstaller) {
+  . (Join-Path $PSScriptRoot 'get-java-release-versions.ps1')
+  $ExpectedVersions = @(Get-MinecraftVersionPair $Image)
+}
+$verifyObservedVersions = -not $UseAcquiredVersions -or $usesInstaller
+if ($verifyObservedVersions) {
   if ($ExpectedVersions.Count -ne $variants.Count) { throw "全 variant の検知版が必要: $identity" }
   foreach ($variant in $variants) {
     $observed = @($ExpectedVersions | Where-Object { ($_.variantId ?? '') -ceq $variant })
     if ($observed.Count -ne 1 -or -not $observed[0].sourceVersion) { throw "検知版が一意でない: $identity/$variant" }
+  }
+  if ($usesInstaller) {
+    $gameVersion = $ExpectedVersions[0].gameVersion
+    if ($gameVersion -cnotmatch '^[A-Za-z0-9._-]+\z' -or
+        @($ExpectedVersions | Where-Object { $_.gameVersion -cne $gameVersion }).Count -or
+        ($Image.requestedVersion -cne 'LATEST' -and $gameVersion -cne $Image.requestedVersion)) {
+      throw "Vanilla と Paper の観測結果は同じ対象版が必要: $identity"
+    }
   }
 }
 
@@ -51,12 +65,16 @@ function Invoke-FixedDocker([string[]]$Arguments) {
 try {
   foreach ($variant in $variants) {
     $artifactDirectory = Join-Path $output $(if ($variant) { "body-$variant" } else { 'body' })
-    & (Join-Path $PSScriptRoot 'acquire-image-body.ps1') -Image $Image -VariantId $variant -OutputDirectory $artifactDirectory | Out-Host
+    $observed = $ExpectedVersions | Where-Object { ($_.variantId ?? '') -ceq $variant }
+    $acquisition = @{ Image = $Image; VariantId = $variant; OutputDirectory = $artifactDirectory }
+    if ($usesInstaller) {
+      $acquisition.ObservedVersion = $observed
+    }
+    & (Join-Path $PSScriptRoot 'acquire-image-body.ps1') @acquisition | Out-Host
     $name = if ($variant) { "startup-cache-$imageId-$variant.json" } else { "startup-cache-$imageId.json" }
     $artifact = Get-Content -LiteralPath (Join-Path $artifactDirectory $name) -Raw | ConvertFrom-Json -AsHashtable
-    $observed = $ExpectedVersions | Where-Object { ($_.variantId ?? '') -ceq $variant }
     if (($artifact.variantId ?? '') -cne $variant -or -not $artifact.sourceVersion -or
-        (-not $UseAcquiredVersions -and $artifact.sourceVersion -cne $observed.sourceVersion) -or
+        ($verifyObservedVersions -and $artifact.sourceVersion -cne $observed.sourceVersion) -or
         $artifact.sha256 -cnotmatch '^[a-f0-9]{64}\z') {
       throw "検知版と取得した本体版が一致しない: $identity/$variant"
     }

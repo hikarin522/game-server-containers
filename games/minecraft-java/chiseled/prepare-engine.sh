@@ -41,15 +41,16 @@ mkdir -p "$paper/bundle/cache"
 ln -s "../../../vanilla/server.jar" "$paper/bundle/cache/$filename"
 /opt/java/openjdk/bin/java -DbundlerRepoDir="$paper/bundle" -Dpaperclip.patchonly=true -jar "$paper/server.jar"
 
-# Geyser が模倣する Java 26.3 の通信を、Paper 1.21.11 にだけ ViaVersion で変換する。
+# 同梱プラグインは動作対象の Minecraft 版にだけ入れる。
 crossplay=/tmp/chiseled-crossplay
 mkdir "$crossplay"
-install -m 0644 /tmp/crossplay-jars/Geyser-Spigot.jar /tmp/crossplay-jars/floodgate-spigot.jar "$crossplay/"
-case "$(sed -n '2p' "$paper/versions")" in
+paper_version=$(sed -n '2p' "$paper/versions")
+case "$paper_version" in
     1.21.11) install -m 0644 /tmp/crossplay-jars/ViaVersion.jar "$crossplay/" ;;
     26.3) ;;
-    *) echo '同梱するクロスプレイプラグインの対応版を確認してください' >&2; exit 1 ;;
+    *) printf 'Minecraft %s では同梱クロスプレイプラグインを省きます。\n' "$paper_version"; exit 0 ;;
 esac
+install -m 0644 /tmp/crossplay-jars/Geyser-Spigot.jar /tmp/crossplay-jars/floodgate-spigot.jar "$crossplay/"
 
 # Geyser の JNI ライブラリをイメージから直接読み込む。
 case "$TARGETARCH" in

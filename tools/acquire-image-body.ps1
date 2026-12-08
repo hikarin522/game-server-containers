@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][System.Collections.IDictionary]$Image,
     [string]$VariantId = '',
+    [System.Collections.IDictionary]$ObservedVersion,
     [Parameter(Mandatory)][string]$OutputDirectory
 )
 $ErrorActionPreference = 'Stop'
@@ -27,6 +28,9 @@ $manifest = [ordered]@{
     sourceUrl = [string]$info.sourceUrl; sourceSha256 = [string]$info.sourceSha256
 }
 $manifest.sourceVersion = Get-VerifiedBodyVersion $recipe $manifest $archive
+if ($ObservedVersion -and $manifest.sourceVersion -cne $ObservedVersion.sourceVersion) {
+    throw '検知版と取得した本体版が一致しない'
+}
 $suffix = if ($VariantId) { "-$VariantId" } else { '' }
 $path = Join-Path $output "startup-cache-$($Image.imageId)$suffix.json"
 [IO.File]::WriteAllText($path, (($manifest | ConvertTo-Json).Replace("`r`n", "`n") + "`n"))

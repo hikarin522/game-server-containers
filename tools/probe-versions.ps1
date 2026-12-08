@@ -8,6 +8,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'get-image-recipes.ps1')
+. (Join-Path $PSScriptRoot 'get-java-release-versions.ps1')
 if ($UserAgent.Length -gt 256 -or $UserAgent -match '[\r\n]' -or $UserAgent -notmatch 'https://|@') { throw '連絡先を含む User-Agent が必要です' }
 $parser = Join-Path $PSScriptRoot 'UpdateProbe/bin/Release/net11.0/UpdateProbe.dll'
 if (-not (Test-Path -LiteralPath $parser)) { throw '先に dotnet build tools/UpdateProbe -c Release を実行してください' }
@@ -62,6 +63,11 @@ try {
     $failed = [Collections.Generic.List[string]]::new()
     foreach ($image in $images) {
         try {
+            if ($image.startupCache.kind -ceq 'installer') {
+                $versions = @(Get-MinecraftVersionPair $image $UserAgent)
+                $observations.Add(@{ gameId = $image.gameId; imageId = $image.imageId; arch = $image.arch; versions = $versions })
+                continue
+            }
             $versions = foreach ($entry in $image.startupCache.updateProbes.GetEnumerator()) {
                 $probe = @{} + $entry.Value
                 $version = $image.requestedVersion
@@ -71,18 +77,12 @@ try {
                         if (-not $path) { throw 'SteamCMD で app_info を取得できませんでした' }
                         $probe.appId = [string]$image.startupCache.steamAppId
                     }
-                    'paper-build' {
-                        $resolver = Read-ProbeResponse $probe.resolverUrl
-                        $version = (Get-Observation $resolver @{ kind = 'minecraft-release' } $version).gameVersion
-                        $path = Read-ProbeResponse ($probe.metadataUrl.Replace('{version}', $version))
-                    }
                     'official-links' {
                         if ($version -cne 'LATEST') { throw '公式リンクから確認できるのは最新版のみです' }
                         $probe.linkType = $image.startupCache.downloadType
                         $probe.urlPattern = $image.startupCache.downloadUrlPattern
                         $path = Read-ProbeResponse $probe.metadataUrl
                     }
-                    'minecraft-release' { $path = Read-ProbeResponse $probe.metadataUrl }
                     default { throw '未対応の metadata 形式です' }
                 }
                 $observation = Get-Observation $path $probe $version

@@ -12,6 +12,8 @@ Docker Compose で起動する手順はリポジトリの README を参照して
 ./tools/build-image.ps1 -GameId satisfactory -OutputDirectory ./artifacts/satisfactory-build
 ```
 
+Minecraft Java の同梱クロスプレイプラグインは、対応を確認したゲーム版だけに含めます。新しい正式版に安定版 Paper が出た場合、プラグインの対応確認に先行して Java クライアント用のサーバーをビルドできます。
+
 ## Proton ランチャーの設定
 
 ICARUS と Alchemy Factory のランチャーは、イメージ内の `/opt/proton-launcher/launcher.json` から実行ファイル、作業ディレクトリ、既定の引数を読みます。Steam の保存先は `HOME`、`STEAM_COMPAT_CLIENT_INSTALL_PATH`、`STEAM_COMPAT_DATA_PATH` から読みます。

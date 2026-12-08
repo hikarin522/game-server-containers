@@ -1,4 +1,4 @@
-ARG JAVA_IMAGE_ID=java21
+ARG JAVA_IMAGE_ID=java25
 ARG JAVA_PAYLOAD_SOURCE=game-source
 ARG JAVA21_SOURCE=scratch
 ARG JAVA25_SOURCE=scratch
@@ -16,10 +16,11 @@ ARG JAVA_INSTALLER
 ARG JAVA_VANILLA_COMMAND
 ARG JAVA_PAPER_COMMAND
 ARG JAVA_MOJANG_METADATA_URL
+ARG JAVA_PAPER_PROJECT_URL
 ARG JAVA_PAPER_METADATA_URL
 ARG JAVA_PAPER_CHANNEL
 USER 0
-COPY games/minecraft-java/chiseled/acquire.sh games/minecraft-java/chiseled/download.sh /tmp/
+COPY games/minecraft-java/chiseled/acquire.sh games/minecraft-java/chiseled/resolve-version.sh games/minecraft-java/chiseled/download.sh /tmp/
 RUN ["/bin/bash", "/tmp/download.sh"]
 
 FROM scratch AS crossplay

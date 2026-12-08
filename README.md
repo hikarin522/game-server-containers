@@ -31,11 +31,13 @@ Docker ホストと異なる CPU のイメージをビルド・実行するに�
 `compose.yaml` と同じディレクトリの `.env` に、設定を 1 行ずつ `名前=値` で書きます。Minecraft には [Java 用](games/minecraft-java/.env.example)と [Bedrock 用](games/minecraft-bedrock/.env.example)のひな形があります。
 
 - **Minecraft の両エディション**では、EULA を確認し、同意する場合に `MINECRAFT_EULA=true` を指定します。 [Minecraft EULA](https://aka.ms/MinecraftEULA)
-- **Minecraft Java** の既定は、Docker ホストと同じ CPU、Java 21、Minecraft 1.21.11 の Paper です。CPU を指定するには `JAVA_PLATFORM=linux/amd64` または `JAVA_PLATFORM=linux/arm64`、Vanilla にするには `JAVA_VARIANT=vanilla` を使います。`JAVA_IMAGE_ID=java25` を選ぶと最新の Minecraft を取得します。ビルドには対応する安定版 Paper が必要です。
+- **Minecraft Java** は既定で Java 25 を使い、安定版 Paper が公開されている最新の Minecraft 正式版をビルドします。Paper と Vanilla は同じバージョンです。既定は Paper で、`JAVA_VARIANT=vanilla` にすると Vanilla を起動します。CPU はホストに合わせて自動選択され、`JAVA_PLATFORM=linux/amd64` または `JAVA_PLATFORM=linux/arm64` でも指定できます。
 - **Minecraft Bedrock** は `BEDROCK_ALLOWLIST=Player One,Player Two` のように、参加する Xbox ゲーマータグをコンマ区切りで指定します。起動後に参加者を変えるときは保存済みの `allowlist.json` を編集します。
 - **Valheim** は `SERVER_PASSWORD` に5文字以上の参加パスワードを指定します。**Alchemy Factory、Palworld、ICARUS** も、必要に応じて `SERVER_PASSWORD` を指定できます。**Palworld と ICARUS** は `ADMIN_PASSWORD` も指定できます。参加パスワードは最大32文字、管理者パスワードは16〜64文字で、半角英数字と `_`、`-` が使えます。
 
 LAN 内の別端末から接続する場合は、`BIND_ADDRESS=192.168.1.20` のように Docker ホストの LAN 側 IPv4 を指定します。Bedrock で参加者に通知する接続先が公開先と異なる場合は、`BEDROCK_ADVERTISED_ADDRESS` に接続先の IPv4 を指定します。
+
+Minecraft Java のゲーム本体を更新するには、サーバーを停止してワールドをバックアップし、ゲームのディレクトリで `docker compose build --no-cache server` に続いて `docker compose up -d` を実行します。Minecraft 1.21.11 のワールドを同じ版で続ける場合は、再ビルド前に `.env` に `JAVA_IMAGE_ID=java21` を指定してください。
 
 ## 停止と保存先
 

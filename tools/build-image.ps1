@@ -19,7 +19,7 @@ if ($VersionsFile) {
     $temporary = [IO.Directory]::CreateTempSubdirectory('game-version-')
     try {
         $observations = Join-Path $temporary 'observations.json'
-        & "$PSScriptRoot/probe-versions.ps1" -GameId $GameId -ImageId $ImageId -OutputPath $observations -UserAgent 'GameServerContainers/1.0 (https://github.com/hikarin522)'
+        & "$PSScriptRoot/probe-versions.ps1" -GameId $GameId -ImageId $images[0].imageId -OutputPath $observations -UserAgent 'GameServerContainers/1.0 (https://github.com/hikarin522)'
         $observed = (Get-Content -LiteralPath $observations -Raw | ConvertFrom-Json -AsHashtable).observed
         if ($observed.Count -ne 1) { throw '対象ゲームの上流版を確定できません' }
         $versions = @($observed[0].versions)
