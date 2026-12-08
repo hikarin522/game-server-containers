@@ -13,7 +13,7 @@ if ($current -and !$InputsOnly) {
     $observation = (Get-Content -Raw $plan | ConvertFrom-Json).observed
     if ($observation.Count -ne 1 -or $observation[0].gameId -cne $image.gameId -or
         $observation[0].imageId -cne $image.imageId -or $observation[0].arch -cne $image.arch) { throw '発行直前の上流版を照合できません' }
-    $image.versions = $observation[0].versions
+    $image.versions = @($observation[0].versions)
     $current = $image.fingerprint -ceq (Get-ReleaseFingerprint $image)
 }
 "current=$current".ToLowerInvariant() >> $env:GITHUB_OUTPUT
