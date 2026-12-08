@@ -1,4 +1,4 @@
-param([switch]$Prepare)
+param([switch]$Prepare, [switch]$Latest)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/registry.ps1"
 . "$PSScriptRoot/game-package.ps1"
@@ -23,11 +23,14 @@ if ($Prepare -and $shared -and $target -cne $shared -and !(Get-ManifestDigest "$
         if ($LASTEXITCODE -or (Get-ManifestDigest "${registry}:$tag") -cne $digest) { throw '既存の digest を移行できません' }
     }
 }
-& "$PSScriptRoot/publish-image.ps1" -Prepare:$Prepare
-if (!$Prepare -and $env:GAME_IMAGE_PACKAGE_PREFIX -and $image.isDefault) {
+if (!$Latest) {
+    & "$PSScriptRoot/publish-image.ps1" -Prepare:$Prepare
+    return
+}
+if ($env:GAME_IMAGE_PACKAGE_PREFIX -and $image.isDefault) {
     $null = Confirm-PrivatePackage
     $digest = Get-ManifestDigest "${registry}:$tag"
-    if (!$digest -or (Get-ManifestDigest "${registry}:$channel") -cne $digest) { throw '既定タグの版が確定していません' }
+    if (!$digest -or (Get-ManifestDigest "${registry}:$channel") -cne $digest) { Write-Host '配布タグが更新されたため過去の候補を見送ります'; return }
     if ((Get-ManifestDigest "${registry}:latest") -cne $digest) {
         skopeo copy --preserve-digests "docker://${registry}@$digest" "docker://${registry}:latest" | Out-Null
         if ($LASTEXITCODE -or (Get-ManifestDigest "${registry}:latest") -cne $digest) { throw '既定タグを更新できません' }
