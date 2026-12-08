@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using ConsoleAppFramework;
 using GameServerContainers.Images;
 
@@ -15,10 +17,21 @@ return Environment.ExitCode;
 static void Probe([Argument] string metadataFile, [Argument] string recipeJson, [Argument] string version)
 {
     using var recipe = JsonDocument.Parse(recipeJson);
-    var probe = recipe.RootElement;
-    string Setting(string name) => probe.TryGetProperty(name, out var value) ? value.GetString() ?? "" : "";
-    var result = GameUpdateMetadata.Parse(
-        Setting("kind"), File.ReadAllText(metadataFile), version, Setting("appId"),
-        Setting("branch"), Setting("linkType"), Setting("urlPattern"), Setting("channel"));
-    Console.WriteLine(JsonSerializer.Serialize(result, JsonSerializerOptions.Web));
+    var settings = new ConfigurationManager();
+    foreach (var key in new[] { "kind", "appId", "branch", "linkType", "urlPattern", "channel" })
+    {
+        // レシピのキーは大文字小文字を区別し、既知の項目は文字列または null に限る。
+        if (recipe.RootElement.TryGetProperty(key, out var property))
+        {
+            settings[key] = property.GetString();
+        }
+    }
+
+    using var services = new ServiceCollection()
+        .AddSingleton<IConfiguration>(_ => settings)
+        .AddSingleton<GameUpdateMetadata>()
+        .BuildServiceProvider();
+    var metadata = services.GetRequiredService<GameUpdateMetadata>();
+    var result = metadata.Parse(File.ReadAllText(metadataFile), version);
+    Console.WriteLine(JsonSerializer.Serialize(result.ToOutput(), ProbeJsonContext.Default.ProbeOutput));
 }

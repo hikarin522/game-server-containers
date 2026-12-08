@@ -1,40 +1,45 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
 namespace GameServerContainers.Launchers;
 
 internal sealed class ProtonLaunchConfiguration
 {
-    private const string ConfigurationPath = "/opt/proton-launcher/launcher.json";
+    public string Executable { get; set; } = "";
+    public string WorkingDirectory { get; set; } = "";
+    public string MachineIdPath { get; set; } = "";
+    public string[]? Arguments { get; set; }
+    public string? InitialSaveDirectory { get; set; }
+    public IniArgument? IniArgument { get; set; }
 
-    public required string Executable { get; init; }
-    public required string WorkingDirectory { get; init; }
-    public required string MachineIdPath { get; init; }
-    public required string[] Arguments { get; init; }
-    public string? InitialSaveDirectory { get; init; }
-    public IniArgument? IniArgument { get; init; }
-
-    public static ProtonLaunchConfiguration Load()
-    {
-        using var stream = File.OpenRead(ConfigurationPath);
-        var configuration = JsonSerializer.Deserialize(stream, ProtonLaunchJsonContext.Default.ProtonLaunchConfiguration)
-            ?? throw new InvalidOperationException("Proton ランチャーの設定が空です");
-        if (!Path.IsPathFullyQualified(configuration.Executable)
-            || !Path.IsPathFullyQualified(configuration.WorkingDirectory)
-            || !Path.IsPathFullyQualified(configuration.MachineIdPath)
-            || (configuration.InitialSaveDirectory is { } saveDirectory && !Path.IsPathFullyQualified(saveDirectory))
-            || (configuration.IniArgument is { } ini && !Path.IsPathFullyQualified(ini.Path))
-            || configuration.Arguments.Any(static argument => argument is null))
-        {
-            throw new InvalidOperationException("Proton ランチャーのパスまたは起動引数が不正です");
-        }
-
-        return configuration;
-    }
+    public bool IsValid() =>
+        AbsolutePath.IsValid(Executable) && AbsolutePath.IsValid(WorkingDirectory)
+        && AbsolutePath.IsValid(MachineIdPath) && Arguments is not null
+        && Arguments.All(static argument => argument is not null)
+        && (InitialSaveDirectory is null || AbsolutePath.IsValid(InitialSaveDirectory))
+        && (IniArgument is null || IniArgument.IsValid());
 }
 
-internal sealed record IniArgument(string Path, string Section, string Key, string Placeholder, string DefaultValue);
+internal sealed class IniArgument
+{
+    public string Path { get; set; } = "";
+    public string Section { get; set; } = "";
+    public string Key { get; set; } = "";
+    public string Placeholder { get; set; } = "";
+    public string DefaultValue { get; set; } = "";
 
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, RespectNullableAnnotations = true)]
-[JsonSerializable(typeof(ProtonLaunchConfiguration))]
-internal sealed partial class ProtonLaunchJsonContext : JsonSerializerContext;
+    public bool IsValid() => AbsolutePath.IsValid(Path)
+        && !string.IsNullOrEmpty(Section) && !string.IsNullOrEmpty(Key) && !string.IsNullOrEmpty(Placeholder);
+}
+
+internal sealed class SteamRuntimePaths
+{
+    public string Home { get; set; } = "";
+    public string ClientInstallPath { get; set; } = "";
+    public string CompatibilityDataPath { get; set; } = "";
+
+    public bool IsValid() => AbsolutePath.IsValid(Home)
+        && AbsolutePath.IsValid(ClientInstallPath) && AbsolutePath.IsValid(CompatibilityDataPath);
+}
+
+internal static class AbsolutePath
+{
+    public static bool IsValid(string? value) => !string.IsNullOrEmpty(value) && Path.IsPathFullyQualified(value);
+}

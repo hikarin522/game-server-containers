@@ -67,6 +67,12 @@ docker compose start
 ./tools/build-image.ps1 -GameId satisfactory -OutputDirectory ./artifacts/satisfactory-build
 ```
 
+## Proton ランチャーの設定
+
+ICARUS と Alchemy Factory はイメージ内の `/opt/proton-launcher/launcher.json` から実行ファイル、作業ディレクトリ、既定の引数を読みます。Steam の保存先は `HOME`、`STEAM_COMPAT_CLIENT_INSTALL_PATH`、`STEAM_COMPAT_DATA_PATH` から読みます。Docker の環境変数で項目を上書きできます。例えば `GAME_SERVER_LAUNCHER__Arguments__0` は既定の先頭引数、`GAME_SERVER_LAUNCHER__Steam__Home` は Steam のホームを変更します。パスにはコンテナ内の絶対パスを指定してください。
+
+`docker run IMAGE ARG...` として引数を渡すと、その引数列をそのままゲームに渡します。コンテナの停止時には Wine にセッションの終了を要求し、ゲームと Wine の両方が終了するまで待ちます。
+
 ## ライセンス
 
 自作コードとレシピは MPL-2.0 です。ゲーム本体と第三者コンポーネントには各配布元の利用条件が適用されます。[LICENSE](LICENSE) · [第三者の著作権表示](THIRD-PARTY-NOTICES.txt)
