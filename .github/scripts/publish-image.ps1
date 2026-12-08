@@ -48,7 +48,8 @@ if (!$digest) {
     'FROM verified-game' | docker build --provenance=false --network none --build-context "verified-game=docker-image://$($release.fixedImageReference)" @labels -t $local -f - $ctx
     if ($LASTEXITCODE) { throw '発行メタデータを追加できません' }
     $null = Confirm-PrivatePackage
-    skopeo copy --format oci "docker-daemon:$local" "docker://$immutable" | Out-Null
+    if ($env:DOCKER_HOST -cnotmatch '^unix:///') { throw 'ビルドした Docker のローカルソケットが必要です' }
+    skopeo copy --src-daemon-host $env:DOCKER_HOST --format oci "docker-daemon:$local" "docker://$immutable" | Out-Null
     if ($LASTEXITCODE) { throw '非公開イメージを発行できません' }
     $digest = Get-ManifestDigest $immutable
     if (!$digest) { throw '発行した digest が見つかりません' }
