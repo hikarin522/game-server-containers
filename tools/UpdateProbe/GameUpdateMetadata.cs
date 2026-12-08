@@ -1,35 +1,35 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Configuration;
 
 namespace GameServerContainers.Images;
 
-internal sealed record GameUpdateObservation(string SourceVersion, string GameVersion = "", string SteamBuildId = "", string DownloadUrl = "", string BuildId = "");
-
-internal static partial class GameUpdateMetadata
+internal sealed partial class GameUpdateMetadata(IConfiguration recipe)
 {
     // TODO 推定: metadata 用の上限。ゲーム本体を誤って読まず、上流応答変更は明示的に失敗させる。
     private const int MaxMetadataCharacters = 8 * 1024 * 1024;
     private static readonly TimeSpan MatchTimeout = TimeSpan.FromSeconds(1);
 
-    internal static GameUpdateObservation Parse(string kind, string body, string version = "", string appId = "", string branch = "public", string linkType = "", string urlPattern = "", string channel = "STABLE")
+    internal GameUpdateObservation Parse(string body, string version)
     {
         if (body.Length == 0 || body.Length > MaxMetadataCharacters)
         {
             throw new InvalidDataException("更新 metadata が空か上限を超えた");
         }
 
+        var kind = recipe["kind"];
         if (kind == "steam-public")
         {
-            return Steam(body, appId, branch);
+            return Steam(body, new SteamAppId(recipe["appId"] ?? ""), recipe["branch"] ?? "");
         }
 
         using var json = JsonDocument.Parse(body);
         return kind switch
         {
             "minecraft-release" => Minecraft(json.RootElement, version),
-            "paper-build" => Paper(json.RootElement, version, channel),
-            "official-links" => OfficialLinks(json.RootElement, linkType, urlPattern),
+            "paper-build" => Paper(json.RootElement, version, recipe["channel"] ?? ""),
+            "official-links" => OfficialLinks(json.RootElement, recipe["linkType"] ?? "", recipe["urlPattern"] ?? ""),
             _ => throw new InvalidDataException("未知の更新 metadata 形式"),
         };
     }
@@ -48,7 +48,7 @@ internal static partial class GameUpdateMetadata
             throw new InvalidDataException("Minecraft の正式版を一意に確認できない");
         }
 
-        return new GameUpdateObservation("vanilla:" + version, version, DownloadUrl: matches[0].GetProperty("url").GetString()!);
+        return new GameUpdateObservation(new SourceVersion("vanilla:" + version), version, DownloadUrl: matches[0].GetProperty("url").GetString()!);
     }
 
     private static GameUpdateObservation Paper(JsonElement root, string version, string channel)
@@ -58,27 +58,29 @@ internal static partial class GameUpdateMetadata
             throw new InvalidDataException("Paper の応答・版・channel が不正");
         }
 
-        var builds = root.EnumerateArray().Where(entry => entry.GetProperty("channel").GetString() == channel).ToArray();
+        var builds = root.EnumerateArray()
+            .Where(entry => entry.GetProperty("channel").GetString() == channel)
+            .Select(entry => (Id: new PaperBuildId(entry.GetProperty("id").GetInt64()), Entry: entry))
+            .ToArray();
         if (builds.Length == 0)
         {
             throw new InvalidDataException("要求版の安定 build が無い。別版へ切り替えない");
         }
 
-        var ids = builds.Select(entry => entry.GetProperty("id").GetInt64()).ToArray();
-        if (ids.Any(id => id <= 0) || ids.Distinct().Count() != ids.Length)
+        if (builds.DistinctBy(build => build.Id).Count() != builds.Length)
         {
             throw new InvalidDataException("Paper build 番号が不正か重複している");
         }
 
-        var latest = builds.OrderByDescending(entry => entry.GetProperty("id").GetInt64()).First();
-        var build = latest.GetProperty("id").GetInt64().ToString(CultureInfo.InvariantCulture);
+        var (build, latest) = builds.MaxBy(entry => entry.Id.AsPrimitive());
+        var buildNumber = build.AsPrimitive().ToString(CultureInfo.InvariantCulture);
         var url = latest.GetProperty("downloads").GetProperty("server:default").GetProperty("url").GetString();
-        if (!Https(url) || !url!.EndsWith($"-{version}-{build}.jar", StringComparison.Ordinal))
+        if (!Https(url) || !url!.EndsWith($"-{version}-{buildNumber}.jar", StringComparison.Ordinal))
         {
             throw new InvalidDataException("Paper build と download URL が一致しない");
         }
 
-        return new GameUpdateObservation($"paper:{version}:{build}", version, DownloadUrl: url, BuildId: build);
+        return new GameUpdateObservation(new SourceVersion($"paper:{version}:{buildNumber}"), version, DownloadUrl: url, BuildId: build);
     }
 
     private static GameUpdateObservation OfficialLinks(JsonElement root, string linkType, string pattern)
@@ -107,18 +109,18 @@ internal static partial class GameUpdateMetadata
             throw new InvalidDataException("公式 download URL から版を確認できない");
         }
 
-        return new GameUpdateObservation("official-zip:" + version, version, DownloadUrl: url!);
+        return new GameUpdateObservation(new SourceVersion("official-zip:" + version), version, DownloadUrl: url!);
     }
 
-    private static GameUpdateObservation Steam(string body, string appId, string branch)
+    private static GameUpdateObservation Steam(string body, SteamAppId appId, string branch)
     {
-        if (!Digits().IsMatch(appId) || !Branch().IsMatch(branch))
+        if (!Branch().IsMatch(branch))
         {
             throw new InvalidDataException("Steam app / branch が不正");
         }
 
         body = Ansi().Replace(body, "");
-        var matches = Regex.Matches(body, "(?m)^\"" + appId + "\"\\s*\\{", RegexOptions.CultureInvariant, MatchTimeout);
+        var matches = Regex.Matches(body, "(?m)^\"" + appId.AsPrimitive() + "\"\\s*\\{", RegexOptions.CultureInvariant, MatchTimeout);
         if (matches.Count != 1)
         {
             throw new InvalidDataException("Steam appinfo が空・未知・重複している");
@@ -129,13 +131,8 @@ internal static partial class GameUpdateMetadata
         var depots = Object(data, "depots");
         var branches = Object(depots, "branches");
         var selected = Object(branches, branch);
-        var build = selected.GetValueOrDefault("buildid") as string;
-        if (build is null || !Digits().IsMatch(build) || !long.TryParse(build, CultureInfo.InvariantCulture, out var number) || number <= 0)
-        {
-            throw new InvalidDataException("Steam public buildId を確認できない");
-        }
-
-        return new GameUpdateObservation($"steam:{branch}:{build}", SteamBuildId: build);
+        var build = new SteamBuildId(selected.GetValueOrDefault("buildid") as string ?? "");
+        return new GameUpdateObservation(new SourceVersion($"steam:{branch}:{build.AsPrimitive()}"), SteamBuildId: build);
     }
 
     private static Dictionary<string, object> Object(Dictionary<string, object> parent, string key) =>
@@ -210,8 +207,6 @@ internal static partial class GameUpdateMetadata
     private static partial Regex Version();
     [GeneratedRegex("^[A-Za-z0-9_-]+\\z")]
     private static partial Regex Branch();
-    [GeneratedRegex("^[0-9]+\\z")]
-    private static partial Regex Digits();
     [GeneratedRegex("\\x1b\\[[0-9;]*m")]
     private static partial Regex Ansi();
 }
