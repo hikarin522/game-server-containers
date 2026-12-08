@@ -6,7 +6,8 @@ if ($image.gameId -cnotmatch '^[a-z0-9-]+$') { throw 'ゲーム ID が不正で�
 # 配布手順だけを更新したコミットでも、同じビルド入力を使う候補は有効。
 git fetch --quiet --no-tags --depth=1 origin refs/heads/main
 if ($LASTEXITCODE) { throw '現在の main を照合できません' }
-git diff --quiet HEAD FETCH_HEAD -- "games/$($image.gameId)" games/xvfb tools global.json Directory.Build.props Directory.Packages.props nuget.config .dockerignore THIRD-PARTY-NOTICES.txt .github/scripts/registry.ps1 .github/scripts/publish-image.ps1 ':(exclude)tools/tests/**'
+$paths = @(Get-ReleaseInputPaths $image)
+git diff --quiet HEAD FETCH_HEAD -- @paths ':(exclude)tools/tests/**'
 if ($LASTEXITCODE -notin @(0,1)) { throw '現在のビルド入力を照合できません' }
 $current = $LASTEXITCODE -eq 0
 $global:LASTEXITCODE = 0

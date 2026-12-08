@@ -34,6 +34,41 @@ function Get-PublicImageRecipes {
         $fixedBuild.target ??= $server.build.target
         $fixedBuild.arguments ??= @{}
         $fixedBuild.contexts ??= @{}
+        if ($fixedBuild.protonLauncher) {
+            $fixedBuild.helperServices = @{}
+            $repository = Split-Path -Parent $PSScriptRoot
+            $paths = foreach ($contextName in 'proton-source','xvfb-source') {
+                $provider = $server.build.additional_contexts[$contextName]
+                if ($provider -cnotmatch '^service:([a-z0-9][a-z0-9._-]*)\z') {
+                    throw "公開ビルドの $contextName に Compose サービスが必要: $game"
+                }
+                $service = $Matches[1]
+                $helper = $compose.services[$service].build
+                if (-not $helper.context) { throw "ビルド元のない Compose サービス: $service" }
+                if (($helper.platforms -join ',') -cne $platform) {
+                    throw "補助サービスの build.platforms を公開 CPU に合わせてください: $game/$service ($platform)"
+                }
+                if ($helper.context.Contains('$') -or ($helper.dockerfile -and $helper.dockerfile.Contains('$'))) {
+                    throw "公開ビルドの入力パスにはリポジトリ内の固定パスが必要: $game/$service"
+                }
+                $fixedBuild.helperServices[$contextName] = $service
+                $context = [IO.Path]::GetFullPath($helper.context, $file.DirectoryName)
+                $inputs = @($context)
+                if ($helper.dockerfile) {
+                    $dockerfile = [IO.Path]::GetFullPath($helper.dockerfile, $context)
+                    $fromContext = [IO.Path]::GetRelativePath($context, $dockerfile).Replace('\','/')
+                    if ($fromContext.StartsWith('../') -or [IO.Path]::IsPathRooted($fromContext)) { $inputs += $dockerfile }
+                }
+                foreach ($inputPath in $inputs) {
+                    $relative = [IO.Path]::GetRelativePath($repository, $inputPath).Replace('\','/')
+                    if ($relative -ceq '..' -or $relative.StartsWith('../') -or [IO.Path]::IsPathRooted($relative)) {
+                        throw "公開ビルドの入力がリポジトリの外にある: $inputPath"
+                    }
+                    $relative
+                }
+            }
+            $fixedBuild.helperInputPaths = @($paths | Sort-Object -Unique)
+        }
         if ($startupCache.allowedDataRoots -is [string]) {
             $startupCache.allowedDataRoots = $startupCache.allowedDataRoots -split '\s+'
         }

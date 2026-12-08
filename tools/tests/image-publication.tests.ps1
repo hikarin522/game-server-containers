@@ -45,6 +45,9 @@ $image = @{ gameId='minecraft-java'; versions=@(
 ) }
 $image.versions = @($image.versions | ForEach-Object { [pscustomobject]$_ })
 $first = Get-ReleaseFingerprint $image
+$image.helperInputPaths = @('LICENSE')
+if ((Get-ReleaseFingerprint $image) -ceq $first) { throw 'Compose の補助ビルド入力が指紋に含まれていません' }
+$image.Remove('helperInputPaths')
 [array]::Reverse($image.versions)
 if ((Get-ReleaseFingerprint $image) -cne $first) { throw 'variant の列挙順で入力 fingerprint が変わりました' }
 $image.versions[0].sourceVersion = 'vanilla:1.21.12'

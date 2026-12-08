@@ -114,14 +114,19 @@ try {
         -not (Test-Path -LiteralPath (Join-Path $artifactDirectories[0] 'startup-cache.tar.gz') -PathType Leaf)) {
       throw "GE-Proton の本体・版・取得元が一致しない: $identity"
     }
-    $localTags.Add($xvfbTag)
-    $xvfb = Join-Path $root 'games/xvfb'
-    Invoke-FixedDocker @('build', '--provenance=false', '--platform', $platform,
-      '--file', (Join-Path $xvfb 'Dockerfile'), '--tag', $xvfbTag, $xvfb) | Out-Host
-    $localTags.Add($protonTag)
-    $proton = Join-Path $root 'games/proton'
-    Invoke-FixedDocker @('build', '--provenance=false', '--platform', $platform,
-      '--file', (Join-Path $proton 'Dockerfile'), '--tag', $protonTag, $proton) | Out-Host
+    $helperTags = @{ 'xvfb-source' = $xvfbTag; 'proton-source' = $protonTag }
+    $services = @($recipe.helperServices.Values | Sort-Object -Unique)
+    # Compose の依存関係・Dockerfile・引数をそのまま使い、候補専用のローカルタグだけを書き出す。
+    $bake = @('buildx', 'bake', '--file', 'compose.yaml', '--provenance=false')
+    foreach ($path in $recipe.helperInputPaths) { $bake += @('--allow', "fs.read=$(Join-Path $root $path)") }
+    foreach ($entry in $helperTags.GetEnumerator()) {
+      $service = $recipe.helperServices[$entry.Key]
+      $localTags.Add($entry.Value)
+      $bake += @('--set', "$service.tags=$($entry.Value)")
+    }
+    foreach ($service in $services) { $bake += @('--set', "$service.output=type=docker") }
+    Push-Location -LiteralPath $gameDirectory
+    try { Invoke-FixedDocker ($bake + $services) | Out-Host } finally { Pop-Location }
   }
   $localTags.Add($rootTag)
   & (Join-Path $PSScriptRoot 'build-chiseled-root.ps1') -Architecture $architecture -Slices $recipe.chiselSlices `

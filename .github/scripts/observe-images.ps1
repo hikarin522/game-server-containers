@@ -21,14 +21,19 @@ $jobs = foreach ($image in $plan.observed) {
         $registries[$target] = Confirm-PrivatePackage
     }
     $registry = $registries[$target]
-    $fingerprint = Get-ReleaseFingerprint $image
+    $candidate = @{
+        gameId = $image.gameId; imageId = $image.imageId; arch = $image.arch
+        versions = @($image.versions); isDefault = $recipe[0].isDefault
+        helperInputPaths = $recipe[0].startupCache.fixedImageBuild.helperInputPaths
+    }
+    $candidate.fingerprint = Get-ReleaseFingerprint $candidate
     $channel = "$($image.gameId)-$($image.imageId)-$($image.arch)"
     $current = Get-ManifestDigest "${registry}:$channel"
-    $expected = Get-ManifestDigest "${registry}:$channel-$fingerprint"
+    $expected = Get-ManifestDigest "${registry}:$channel-$($candidate.fingerprint)"
     $useLatest = [bool]$env:GAME_IMAGE_PACKAGE_PREFIX -and $recipe[0].isDefault
     $latest = if ($useLatest) { Get-ManifestDigest "${registry}:latest" }
     if (Test-PublicationNeeded $expected $current $latest $useLatest) {
-        @{ gameId = $image.gameId; imageId = $image.imageId; arch = $image.arch; isDefault = $recipe[0].isDefault; versions = @($image.versions); fingerprint = $fingerprint }
+        $candidate
     }
 }
 $pending = @($jobs | Where-Object { $_ })
