@@ -48,9 +48,17 @@ try {
     if ((Get-Content $env:GITHUB_OUTPUT) -notcontains 'build=false') { throw '既存イメージの再ビルドを要求しました' }
     $env:GAME_IMAGE_PACKAGE = 'source-images'
     & "$PSScriptRoot/../../.github/scripts/distribute-image.ps1"
+    $env:GAME_IMAGE_PACKAGE = 'source-images'
+    & "$PSScriptRoot/../../.github/scripts/distribute-image.ps1" -Latest
     foreach ($reference in ($tag,$channel,'latest')) {
         if ($manifests["docker://${target}:$reference"] -cne $digest) { throw '配布タグの digest が一致しません' }
     }
+    $newer = 'sha256:' + ('c'*64)
+    $manifests["docker://${target}:$channel"] = $newer
+    $manifests["docker://${target}:latest"] = $newer
+    $env:GAME_IMAGE_PACKAGE = 'source-images'
+    & "$PSScriptRoot/../../.github/scripts/distribute-image.ps1" -Latest
+    if ($manifests["docker://${target}:latest"] -cne $newer) { throw '古い候補が最新の配布タグを上書きしました' }
     Write-Host 'ビルドを省略する移行と既定タグを確認しました'
 } finally {
     Remove-Item -LiteralPath $env:GITHUB_OUTPUT, $env:GITHUB_STEP_SUMMARY

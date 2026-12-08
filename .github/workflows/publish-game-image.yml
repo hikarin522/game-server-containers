@@ -1,0 +1,105 @@
+name: Publish one game image
+on:
+  workflow_call:
+    inputs:
+      candidate:
+        type: string
+        required: true
+permissions:
+  contents: read
+  packages: write
+env:
+  GAME_IMAGE_PACKAGE: ${{ vars.GAME_IMAGE_PACKAGE }}
+  GAME_IMAGE_PACKAGE_PREFIX: ${{ vars.GAME_IMAGE_PACKAGE_PREFIX }}
+  OWNER_TYPE: ${{ github.event.repository.owner.type }}
+  CANDIDATE: ${{ inputs.candidate }}
+jobs:
+  release:
+    runs-on: ${{ fromJSON(inputs.candidate).arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 150
+    concurrency:
+      group: release-${{ fromJSON(inputs.candidate).gameId }}-${{ fromJSON(inputs.candidate).imageId }}-${{ fromJSON(inputs.candidate).arch }}
+      cancel-in-progress: false
+    outputs:
+      digest: ${{ steps.release.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/private-registry
+        with:
+          token: ${{ github.token }}
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
+        with:
+          version: v5.8.1
+      - name: Build version probe
+        run: dotnet build tools/UpdateProbe -c Release --nologo
+      - name: Recheck candidate after acquiring the lock
+        id: check
+        shell: pwsh
+        run: ./.github/scripts/current-candidate.ps1
+      - id: prepare
+        if: steps.check.outputs.current == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./.github/scripts/distribute-image.ps1 -Prepare
+      - if: steps.prepare.outputs.build == 'true'
+        uses: docker/setup-docker-action@3f1ab1ab0e29231562e4db4ca600c1a49653bac6 # v5.7.0
+        with:
+          version: v29.9.3
+          set-host: true
+          daemon-config: '{"features":{"containerd-snapshotter":true}}'
+      - name: Build verified game image
+        if: steps.prepare.outputs.build == 'true'
+        shell: pwsh
+        run: |
+          $image = $env:CANDIDATE | ConvertFrom-Json
+          $file = Join-Path $env:RUNNER_TEMP versions.json
+          [IO.File]::WriteAllText($file, (ConvertTo-Json -InputObject @($image.versions) -Depth 8 -Compress))
+          try {
+              ./tools/build-image.ps1 -GameId $image.gameId -ImageId $image.imageId -VersionsFile $file -OutputDirectory "$env:RUNNER_TEMP/build" *> "$env:RUNNER_TEMP/build.log"
+          } catch {
+              throw 'ゲーム本体の取得または固定イメージの検証に失敗しました'
+          }
+      - name: Recheck candidate before publishing
+        if: steps.prepare.outputs.build == 'true'
+        id: final
+        shell: pwsh
+        run: ./.github/scripts/current-candidate.ps1
+      - name: Publish verified digest
+        if: steps.check.outputs.current == 'true' && (steps.prepare.outputs.build == 'false' || steps.final.outputs.current == 'true')
+        id: release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./.github/scripts/distribute-image.ps1
+
+  latest:
+    needs: release
+    if: needs.release.outputs.digest != '' && vars.GAME_IMAGE_PACKAGE_PREFIX != '' && fromJSON(inputs.candidate).isDefault
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: latest-${{ fromJSON(inputs.candidate).gameId }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: check
+        shell: pwsh
+        run: ./.github/scripts/current-candidate.ps1 -InputsOnly
+      - if: steps.check.outputs.current == 'true'
+        uses: ./.github/actions/private-registry
+        with:
+          token: ${{ github.token }}
+      - name: Update default tag from the current release channel
+        if: steps.check.outputs.current == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./.github/scripts/distribute-image.ps1 -Latest
