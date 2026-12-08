@@ -1,0 +1,95 @@
+{
+  "gameId": "minecraft-java",
+  "localServer": {
+    "defaultImageId": "java21",
+    "minecraftEula": true,
+    "ports": [
+      "25565/tcp"
+    ],
+    "mounts": [
+      {
+        "source": "world",
+        "target": "/data"
+      }
+    ],
+    "command": [
+      "--stop-duration=150s",
+      "/opt/java/openjdk/bin/java",
+      "-Xms2G",
+      "-Xmx2G",
+      "-Duser.home=/data",
+      "-DbundlerRepoDir=/opt/game-engine/{javaVariant}/bundle",
+      "-Dlibdatachannel.native.datachannel-java.path=/opt/game-engine/paper/native/libdatachannel-java.so",
+      "-jar",
+      "/opt/game-engine/{javaVariant}/server.jar",
+      "nogui"
+    ],
+    "files": {
+      "world/eula.txt": "eula=true\n"
+    }
+  },
+  "arch": "arm64",
+  "runtimeOs": "linux",
+  "directEntrypoint": true,
+  "images": [
+    {
+      "imageId": "java25",
+      "source": "docker.io/itzg/minecraft-server@sha256:4f855c470f6bea196971e6031311130b23d8976258ad5db7e024d568fbda79f1",
+      "requestedVersion": "LATEST"
+    },
+    {
+      "imageId": "java21",
+      "source": "docker.io/itzg/minecraft-server@sha256:04b5ee189f5f2c1992fa557e366cf2e4d09fe2abfbd57d2d1f977d8c038c1b98",
+      "requestedVersion": "1.21.11"
+    }
+  ],
+  "startupCache": {
+    "fixedImageBuild": {
+      "buildWrapper": true,
+      "chiselSlices": [
+        "ca-certificates_data",
+        "libc6_libs",
+        "libgcc-s1_libs",
+        "libssl3t64_libs",
+        "libstdc++6_libs",
+        "zlib1g_libs",
+        "libfreetype6_libs",
+        "libfontconfig1_libs",
+        "tzdata_zoneinfo"
+      ],
+      "dockerfile": "chiseled/Dockerfile",
+      "target": "game",
+      "arguments": {},
+      "contexts": {}
+    },
+    "kind": "installer",
+    "installerPath": "/usr/bin/mc-image-helper",
+    "variantCommands": {
+      "vanilla": "install-vanilla",
+      "paper": "install-paper"
+    },
+    "requiredFile": "*.jar",
+    "allowedDataRoots": [
+      "*.jar",
+      ".vanilla-manifest.json",
+      ".papermc-manifest.json"
+    ],
+    "versionMetadataFiles": [
+      ".vanilla-manifest.json",
+      ".papermc-manifest.json"
+    ],
+    "versionMetadataProperty": "minecraftVersion",
+    "updateProbes": {
+      "vanilla": {
+        "kind": "minecraft-release",
+        "metadataUrl": "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
+      },
+      "paper": {
+        "kind": "paper-build",
+        "resolverUrl": "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json",
+        "metadataUrl": "https://fill.papermc.io/v3/projects/paper/versions/{version}/builds",
+        "channel": "STABLE"
+      }
+    }
+  }
+}

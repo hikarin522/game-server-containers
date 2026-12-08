@@ -1,0 +1,9 @@
+artifacts/
+bin/
+obj/
+TestResults/
+.env
+*.tar
+*.tgz
+*.zip
+data/

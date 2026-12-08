@@ -1,0 +1,75 @@
+--- a/include/os.h
++++ b/include/os.h
+@@ -342,7 +342,7 @@
+ extern _X_EXPORT int
+ System(const char *);
+ extern _X_EXPORT void *
+-Popen(const char *, const char *);
++PopenArgv(char *const [], const char *);
+ extern _X_EXPORT int
+ Pclose(void *);
+ extern _X_EXPORT void *
+--- a/os/utils.c
++++ b/os/utils.c
+@@ -1422,13 +1422,13 @@
+ } *pidlist;
+
+ void *
+-Popen(const char *command, const char *type)
++PopenArgv(char *const argv[], const char *type)
+ {
+     struct pid *cur;
+     FILE *iop;
+     int pdes[2], pid;
+
+-    if (command == NULL || type == NULL)
++    if (argv == NULL || argv[0] == NULL || type == NULL)
+         return NULL;
+
+     if ((*type != 'r' && *type != 'w') || type[1])
+@@ -1484,7 +1484,7 @@
+             }
+             close(pdes[1]);
+         }
+-        execl("/bin/sh", "sh", "-c", command, (char *) NULL);
++        execv(argv[0], argv);
+         _exit(127);
+     }
+
+@@ -1506,7 +1506,7 @@
+     cur->next = pidlist;
+     pidlist = cur;
+
+-    DebugF("Popen: `%s', fp = %p\n", command, iop);
++    DebugF("PopenArgv: `%s', fp = %p\n", argv[0], iop);
+
+     return iop;
+ }
+--- a/xkb/ddxLoad.c
++++ b/xkb/ddxLoad.c
+@@ -161,7 +161,24 @@
+     }
+
+ #ifndef WIN32
+-    out = Popen(buf, "w");
++    char executable[PATH_MAX], basedir[PATH_MAX], output[PATH_MAX], warning[4];
++    snprintf(warning, sizeof(warning), "%d",
++             xkbDebugFlags < 2 ? 1 : xkbDebugFlags > 10 ? 10 : (int) xkbDebugFlags);
++    if (snprintf(executable, sizeof(executable), "%s%sxkbcomp", xkbbindir, xkbbindirsep) >= (int) sizeof(executable) ||
++        snprintf(basedir, sizeof(basedir), "-R%s", XkbBaseDirectory ? XkbBaseDirectory : "") >= (int) sizeof(basedir) ||
++        snprintf(output, sizeof(output), "%s%s.xkm", xkm_output_dir, keymap) >= (int) sizeof(output)) {
++        free(buf);
++        return NULL;
++    }
++    char *argv[] = {
++        executable, basedir, "-w", warning, "-xkm", "-",
++        "-em1", "The XKEYBOARD keymap compiler (xkbcomp) reports:",
++        "-emp", "> ", "-eml", "Errors from xkbcomp are not fatal to the X server",
++        output, NULL
++    };
++    if (!XkbBaseDirectory)
++        argv[1] = executable;
++    out = PopenArgv(XkbBaseDirectory ? argv : argv + 1, "w");
+ #else
+     out = fopen(tmpname, "w");
+ #endif

@@ -1,0 +1,17 @@
+# Noble の署名済みパッケージから、Valheim の PlayFab がロードする GLib バインディングを取り出す。
+package: libpulse-mainloop-glib0
+
+essential:
+  - libpulse-mainloop-glib0_copyright
+
+slices:
+  libs:
+    essential:
+      - libglib2.0-0t64_libs
+      - libpulse0_libs
+    contents:
+      /usr/lib/*-linux-gnu/libpulse-mainloop-glib.so.0*:
+
+  copyright:
+    contents:
+      /usr/share/doc/libpulse-mainloop-glib0/copyright:

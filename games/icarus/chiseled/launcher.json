@@ -1,0 +1,24 @@
+{
+  "executable": "/opt/icarus-server/Icarus/Binaries/Win64/IcarusServer-Win64-Shipping.exe",
+  "workingDirectory": "/opt/icarus-server",
+  "machineIdPath": "/tmp/icarus-machine-id",
+  "initialSaveDirectory": "/run/icarus/Saved/PlayerData/DedicatedServer/Prospects",
+  "arguments": [
+    "-log",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-unattended",
+    "-nullrhi",
+    "-PORT=17777",
+    "-QueryPort=27015",
+    "-UserDir=Z:\\run\\icarus",
+    "-SteamServerName={serverName}"
+  ],
+  "iniArgument": {
+    "path": "/run/icarus/Saved/Config/WindowsServer/ServerSettings.ini",
+    "section": "/Script/Icarus.DedicatedServerSettings",
+    "key": "SessionName",
+    "placeholder": "{serverName}",
+    "defaultValue": "ICARUS Server"
+  }
+}

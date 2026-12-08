@@ -1,0 +1,67 @@
+{
+  "gameId": "palworld",
+  "localServer": {
+    "ports": [
+      "8211/udp"
+    ],
+    "mounts": [
+      {
+        "source": "saved",
+        "target": "/palworld/Pal/Saved"
+      }
+    ],
+    "command": [
+      "Pal",
+      "-port=8211",
+      "-log"
+    ],
+    "files": {
+      "saved/Config/LinuxServer/PalWorldSettings.ini": "[/Script/Pal.PalGameWorldSettings]\nOptionSettings=(ServerName=\"Palworld\",AdminPassword=\"{adminPassword}\",ServerPassword=\"{password}\")\n"
+    }
+  },
+  "arch": "x86_64",
+  "runtimeOs": "linux",
+  "directEntrypoint": true,
+  "images": [
+    {
+      "imageId": "stable",
+      "source": "docker.io/thijsvanloef/palworld-server-docker@sha256:86fc7470949f6fcc931cb6443f61facc79bacc09e3f40d46e628d9e1ef6e56cd",
+      "requestedVersion": "latest"
+    }
+  ],
+  "startupCache": {
+    "fixedImageBuild": {
+      "chiselSlices": [
+        "ca-certificates_data",
+        "libc6_libs",
+        "libgcc-s1_libs",
+        "libstdc++6_libs"
+      ],
+      "dockerfile": "Dockerfile.chiseled",
+      "target": "game",
+      "contexts": {
+        "game-source": "source",
+        "official-body": "artifact"
+      },
+      "arguments": {
+        "SOURCE_IMAGE": "game-source",
+        "PALWORLD_BODY_SOURCE": "archive",
+        "PALWORLD_BODY_SHA256": "artifact.sha256"
+      }
+    },
+    "user": "1000:1000",
+    "steamAppId": "2394010",
+    "steamPlatform": "linux",
+    "steamCmdPath": "/home/steam/steamcmd/steamcmd.sh",
+    "requiredFile": "PalServer.sh",
+    "updateProbes": {
+      "default": {
+        "kind": "steam-public",
+        "branch": "public",
+        "probeImage": "docker.io/steamcmd/steamcmd@sha256:e7f95fe54ba300d6495f3dcadbe2f5f47f420afb878422d4dd965194c44aed92",
+        "probeCommand": "/usr/bin/steamcmd"
+      }
+    },
+    "kind": "steam"
+  }
+}

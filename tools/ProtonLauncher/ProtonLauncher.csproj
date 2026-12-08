@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>ProtonLauncher</AssemblyName>
+    <RuntimeIdentifiers></RuntimeIdentifiers>
+    <IsAotCompatible>true</IsAotCompatible>
+    <PublishAot Condition="$([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('linux-'))">true</PublishAot>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+</Project>

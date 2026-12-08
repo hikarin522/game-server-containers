@@ -1,0 +1,17 @@
+**
+!Directory.Build.props
+!global.json
+!nuget.config
+!tools/
+!games/
+!games/**/
+!games/**/*.sh
+!games/**/*.patch
+games/**/bin/
+games/**/obj/
+!games/*/chiseled/launcher.json
+!Directory.Packages.props
+!tools/ProtonLauncher/
+!tools/ProtonLauncher/*.csproj
+!tools/ProtonLauncher/*.cs
+!games/alchemy-factory/chiseled/ServerConfig.ini

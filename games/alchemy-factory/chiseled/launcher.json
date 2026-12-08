@@ -1,0 +1,9 @@
+{
+  "executable": "/opt/alchemy-server/AlchemyFactory/Binaries/Win64/AlchemyFactoryServer-Win64-Shipping.exe",
+  "workingDirectory": "/opt/alchemy-server",
+  "machineIdPath": "/tmp/alchemy-machine-id",
+  "arguments": [
+    "-log",
+    "-ServerConfig=Z:\\opt\\alchemy-settings\\ServerConfig.ini"
+  ]
+}

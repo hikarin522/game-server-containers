@@ -1,0 +1,79 @@
+{
+  "gameId": "valheim",
+  "localServer": {
+    "init": true,
+    "requirePassword": true,
+    "ports": [
+      "2456-2457/udp"
+    ],
+    "mounts": [
+      {
+        "source": "config",
+        "target": "/config"
+      }
+    ],
+    "command": [
+      "-nographics",
+      "-batchmode",
+      "-name",
+      "Valheim Server",
+      "-port",
+      "2456",
+      "-world",
+      "LocalWorld",
+      "-password",
+      "{password}",
+      "-public",
+      "0",
+      "-savedir",
+      "/config"
+    ]
+  },
+  "arch": "x86_64",
+  "runtimeOs": "linux",
+  "directEntrypoint": true,
+  "images": [
+    {
+      "imageId": "stable",
+      "source": "ghcr.io/community-valheim-tools/valheim-server@sha256:f34d67ba8023e343b10ffda0144759a8c8d986f276510460315a01051bed8a6d",
+      "requestedVersion": ""
+    }
+  ],
+  "startupCache": {
+    "fixedImageBuild": {
+      "chiselSlices": [
+        "ca-certificates_data",
+        "libc6_libs",
+        "libgcc-s1_libs",
+        "libstdc++6_libs",
+        "libatomic1_libs",
+        "zlib1g_libs",
+        "libpulse-mainloop-glib0_libs"
+      ],
+      "contexts": {
+        "game-source": "source",
+        "official-body": "artifact"
+      },
+      "arguments": {
+        "VALHEIM_BODY_SOURCE": "archive",
+        "VALHEIM_BODY_SHA256": "artifact.sha256",
+        "VALHEIM_STEAM_BUILD_ID": "artifact.steamBuildId"
+      },
+      "dockerfile": "chiseled/Dockerfile"
+    },
+    "steamAppId": "896660",
+    "steamPlatform": "linux",
+    "steamCmdPath": "/opt/steamcmd/steamcmd.sh",
+    "installSubPath": "dl/server",
+    "requiredFile": "valheim_server.x86_64",
+    "updateProbes": {
+      "default": {
+        "kind": "steam-public",
+        "branch": "public",
+        "probeImage": "docker.io/steamcmd/steamcmd@sha256:e7f95fe54ba300d6495f3dcadbe2f5f47f420afb878422d4dd965194c44aed92",
+        "probeCommand": "/usr/bin/steamcmd"
+      }
+    },
+    "kind": "steam"
+  }
+}
