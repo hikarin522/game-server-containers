@@ -36,6 +36,7 @@ function Confirm-ReleaseImage([string]$Reference, $Image) {
         if ($version.Count -ne 1 -or $artifact.Count -ne 1 -or $artifact[0].sha256 -cnotmatch '^[a-f0-9]{64}$' -or
             $artifact[0].gameId -cne $Image.gameId -or $artifact[0].imageId -cne $Image.imageId -or
             $artifact[0].arch -cne $Image.arch -or $artifact[0].sourceVersion -cne $expected.sourceVersion) { throw '移行元の本体と観測版が一致しません' }
+        Confirm-AcquisitionImage $artifact[0]
         foreach ($key in @('sourceVersion','gameVersion','steamBuildId','buildId')) {
             if ($version[0].$key -cne $expected.$key) { throw '移行元の観測版が一致しません' }
         }

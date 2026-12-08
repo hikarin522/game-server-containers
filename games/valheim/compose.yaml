@@ -38,7 +38,6 @@ services:
       dockerfile: games/valheim/chiseled/Dockerfile
       additional_contexts:
         chiseled-root: service:chiseled-root
-        game-source: docker-image://docker.io/library/ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5
         official-body: service:steam-body
       args:
         VALHEIM_BODY_SOURCE: steam
@@ -61,17 +60,13 @@ services:
 x-release:
   images:
     - imageId: stable
-      source: 'ghcr.io/community-valheim-tools/valheim-server@sha256:f34d67ba8023e343b10ffda0144759a8c8d986f276510460315a01051bed8a6d'
       requestedVersion: ''
   startupCache:
     fixedImageBuild:
       contexts:
-        game-source: source
         official-body: artifact
       arguments:
         VALHEIM_BODY_SOURCE: archive
         VALHEIM_BODY_SHA256: 'artifact.sha256'
         VALHEIM_STEAM_BUILD_ID: 'artifact.steamBuildId'
-    steamCmdPath: '/opt/steamcmd/steamcmd.sh'
-    installSubPath: 'dl/server'
     kind: steam

@@ -1,8 +1,8 @@
 FROM scratch AS official-body
-FROM game-source AS game
-ARG VALHEIM_BODY_SOURCE=wrapper
+FROM ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5 AS game
+ARG VALHEIM_BODY_SOURCE=archive
 ARG VALHEIM_BODY_SHA256
-ARG VALHEIM_STEAM_BUILD_ID=26266951
+ARG VALHEIM_STEAM_BUILD_ID
 USER 0
 RUN --network=none --mount=from=official-body,target=/official-body,readonly set -eu; \
     files='UnityPlayer.so libdecor-0.so.0 libdecor-cairo.so libsteamwebrtc.so linux64 steam_appid.txt steamclient.so valheim_server.x86_64 valheim_server_Data'; \
@@ -10,16 +10,12 @@ RUN --network=none --mount=from=official-body,target=/official-body,readonly set
     mkdir -p /out/game; \
     case "$VALHEIM_BODY_SOURCE" in \
         steam) cd /official-body/server; cp -a $files /out/game/ ;; \
-        wrapper) \
-            cd /opt/valheim/dl/server; \
-            test "$(awk -F '"' '$2=="buildid" {print $4}' "$metadata")" = "$VALHEIM_STEAM_BUILD_ID"; \
-            cp -a $files /out/game/ ;; \
         archive) \
             body=/official-body/startup-cache.tar.gz; \
             printf '%s  %s\n' "$VALHEIM_BODY_SHA256" "$body" | sha256sum -c -; \
-            set -- "./dl/server/$metadata"; \
-            for file in $files; do set -- "$@" "./dl/server/$file"; done; \
-            tar -xzf "$body" --no-same-owner --strip-components=3 -C /out/game "$@"; \
+            set -- "./$metadata"; \
+            for file in $files; do set -- "$@" "./$file"; done; \
+            tar -xzf "$body" --no-same-owner -C /out/game "$@"; \
             test "$(awk -F '"' '$2=="buildid" {print $4}' "/out/game/$metadata")" = "$VALHEIM_STEAM_BUILD_ID"; \
             rm "/out/game/$metadata"; \
             rmdir /out/game/steamapps; \
@@ -32,7 +28,7 @@ RUN mkdir /out/config \
     && printf 'root:x:0:\nvalheim:x:1000:\n' > /out/group
 
 FROM scratch
-ARG VALHEIM_STEAM_BUILD_ID=26266951
+ARG VALHEIM_STEAM_BUILD_ID
 COPY --from=chiseled-root / /
 COPY --from=game /out/game/ /opt/valheim/
 COPY --from=game /out/passwd /out/group /etc/

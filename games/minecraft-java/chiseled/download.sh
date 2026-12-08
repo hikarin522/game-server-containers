@@ -16,7 +16,7 @@ for variant in vanilla paper; do
         manifest=.papermc-manifest.json
         options=(--build "$paper_build")
     fi
-    /bin/bash /tmp/acquire.sh "$JAVA_INSTALLER" "$installer_command" "$version" "${options[@]}"
+    /bin/bash /tmp/acquire.sh "$installer_command" "$version" "${options[@]}"
     jq -e --arg version "$version" '.gameVersion == $version' /tmp/startup-cache-info.json > /dev/null
     jq -e --arg version "$version" '.minecraftVersion == $version' "/tmp/game-download/$manifest" > /dev/null
     if [ "$variant" = paper ]; then

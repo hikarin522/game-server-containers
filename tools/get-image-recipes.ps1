@@ -49,19 +49,14 @@ function Get-PublicImageRecipes {
             $startupCache.updateProbes = @{ default = @{
                 kind = 'steam-public'
                 branch = 'public'
-                probeImage = 'docker.io/steamcmd/steamcmd@sha256:e7f95fe54ba300d6495f3dcadbe2f5f47f420afb878422d4dd965194c44aed92'
-                probeCommand = '/usr/bin/steamcmd'
             } }
         }
         $defaultImageId = $release.defaultImageId ?? $release.images[0].imageId
         foreach ($image in $release.images) {
             $source = $image.source
-            if ($image.sourceContext) {
-                $context = $server.build.additional_contexts[$image.sourceContext]
-                if ($context -cnotmatch '^docker-image://') { throw "公開イメージの取得元 context が不正: $game" }
-                $source = $context -creplace '^docker-image://', ''
-            }
-            if ($image.imageId -cnotmatch '^[a-z0-9-]+\z' -or $source -cnotmatch '^[a-z0-9./:_-]+@sha256:[a-f0-9]{64}\z') {
+            if ($image.imageId -cnotmatch '^[a-z0-9-]+\z' -or
+                ($startupCache.kind -cne 'steam' -and $source -cnotmatch '^[a-z0-9./:_-]+@sha256:[a-f0-9]{64}\z') -or
+                ($startupCache.kind -ceq 'steam' -and ($source -or $image.sourceContext))) {
                 throw "イメージ ID または取得元 digest が不正: $game"
             }
             @{

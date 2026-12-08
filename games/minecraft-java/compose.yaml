@@ -9,11 +9,8 @@ services:
       args:
         JAVA_IMAGE_ID: ${JAVA_IMAGE_ID:-java25}
         JAVA_PAYLOAD_SOURCE: download
-        JAVA21_SOURCE: &java21-source docker.io/itzg/minecraft-server@sha256:04b5ee189f5f2c1992fa557e366cf2e4d09fe2abfbd57d2d1f977d8c038c1b98
-        JAVA25_SOURCE: &java25-source docker.io/itzg/minecraft-server@sha256:4f855c470f6bea196971e6031311130b23d8976258ad5db7e024d568fbda79f1
         JAVA21_VERSION: &java21-version "1.21.11"
         JAVA25_VERSION: &java25-version LATEST
-        JAVA_INSTALLER: &java-installer /usr/bin/mc-image-helper
         JAVA_VANILLA_COMMAND: &java-vanilla-command install-vanilla
         JAVA_PAPER_COMMAND: &java-paper-command install-paper
         JAVA_MOJANG_METADATA_URL: &java-mojang-metadata https://piston-meta.mojang.com/mc/game/version_manifest_v2.json
@@ -22,6 +19,7 @@ services:
         JAVA_PAPER_CHANNEL: &java-paper-channel STABLE
       additional_contexts:
         chiseled-root: service:chiseled-root
+        java-tools: service:java-tools
     depends_on:
       configure:
         condition: service_completed_successfully
@@ -43,6 +41,17 @@ services:
       - -jar
       - /opt/game-engine/${JAVA_VARIANT:-paper}/server.jar
       - nogui
+
+  java-tools:
+    scale: 0
+    platform: ${JAVA_PLATFORM:-}
+    build:
+      context: ../..
+      dockerfile: tools/minecraft/Dockerfile
+      args:
+        RUNTIME: ${JAVA_IMAGE_ID:-java25}
+        JAVA21_SOURCE: &java21-source docker.io/library/eclipse-temurin:21-jre-noble@sha256:d8c4be3c3bfbb003cf84ce7ad32dd73533cee8f21bd8a0a1f9a38eaddcdfd443
+        JAVA25_SOURCE: &java25-source docker.io/library/eclipse-temurin:25-jre-noble@sha256:22979b66470fe2b26bfe2716793388ddcc131cc6965772f1d0383c8154138fdd
 
   configure:
     image: docker.io/library/busybox@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
@@ -100,7 +109,6 @@ x-release:
     fixedImageBuild:
       buildWrapper: true
     kind: installer
-    installerPath: *java-installer
     variantCommands:
       vanilla: *java-vanilla-command
       paper: *java-paper-command

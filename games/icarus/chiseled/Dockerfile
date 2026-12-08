@@ -9,7 +9,7 @@ COPY tools/ProtonLauncher/*.cs tools/ProtonLauncher/
 RUN dotnet publish tools/ProtonLauncher/ProtonLauncher.csproj --configuration Release \
     --runtime linux-x64 -p:PublishAot=true --no-restore --output /out
 
-FROM proton-source AS payload
+FROM ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5 AS payload
 USER 0
 ARG BODY_SHA256
 ARG BODY_SOURCE=archive
@@ -29,9 +29,6 @@ RUN --network=none --mount=from=game-body,target=/official-body,readonly set -eu
     test -f /game-runtime/Icarus/Binaries/Win64/IcarusServer-Win64-Shipping.exe \
     && test ! -e /game-runtime/Icarus/Saved \
     && rm -rf /game-runtime/steamapps \
-    && grep -Eq ' GE-Proton11-6$' /opt/proton/version \
-    && printf '%s  %s\n' ee248ff5c2ee56461cb7b40344fcbb184c0f2bc6e2a458b6bea2571d29840f8e \
-        /home/steam/steamcmd/linux64/steamclient.so | sha256sum --check - \
     && printf 'steam:x:1000:1000:Steam:/data/steam/home:/usr/sbin/nologin\n' > /runtime-identity/passwd \
     && printf 'steam:x:1000:\n' > /runtime-identity/group \
     && ln -s /tmp/icarus-machine-id /runtime-identity/machine-id
@@ -41,14 +38,14 @@ ARG STEAM_BUILD_ID
 ARG SOURCE_VERSION=steam:public:${STEAM_BUILD_ID}
 COPY --from=chiseled-root / /
 COPY --from=xvfb-source /out/ /
-COPY --link --from=payload /opt/proton/ /opt/proton/
+COPY --link --from=proton-source /opt/proton/ /opt/proton/
 COPY --link --from=payload /game-runtime/ /opt/icarus-server/
-COPY --link --from=payload /home/steam/steamcmd/linux64/steamclient.so /opt/steam-client/steamclient.so
+COPY --link --from=proton-source /opt/steam-client/steamclient.so /opt/steam-client/steamclient.so
 COPY --from=payload --chown=1000:1000 /empty-data/ /data/
 COPY --from=payload /runtime-identity/ /etc/
 COPY --from=payload --chown=1000:1000 /icarus-data/ /run/icarus/
-COPY --from=payload /usr/bin/tini-static /usr/bin/tini
-COPY --from=payload /usr/share/doc/tini/ /usr/share/doc/tini/
+COPY --from=proton-source /usr/bin/tini-static /usr/bin/tini
+COPY --from=proton-source /usr/share/doc/tini/ /usr/share/doc/tini/
 COPY THIRD-PARTY-NOTICES.txt /usr/share/doc/proton-launcher/THIRD-PARTY-NOTICES.txt
 COPY --from=launcher /out/ProtonLauncher /usr/local/bin/icarus-launch
 COPY games/icarus/chiseled/launcher.json /opt/proton-launcher/launcher.json

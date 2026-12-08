@@ -6,8 +6,8 @@ function Get-VerifiedBodyVersion($Recipe, $Manifest, [string]$Archive) {
     }
     $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $rootSeen = $false
-    $required = ($Recipe.installSubPath + '/' + $Manifest.requiredFile).TrimStart('/')
-    $steamManifest = ($Recipe.installSubPath + '/steamapps/appmanifest_' + $Recipe.steamAppId + '.acf').TrimStart('/')
+    $required = $Manifest.requiredFile
+    $steamManifest = "steamapps/appmanifest_$($Recipe.steamAppId).acf"
     $bytes = 0L
     $metadata = $null
     $requiredFound = $false

@@ -51,9 +51,17 @@ function Get-ReleaseFingerprint($Image) {
     $paths = @("games/$($Image.gameId)", 'games/xvfb', 'tools', 'global.json',
         'Directory.Build.props', 'Directory.Packages.props', 'nuget.config', '.dockerignore', 'THIRD-PARTY-NOTICES.txt',
         '.github/scripts/registry.ps1', '.github/scripts/publish-image.ps1')
+    if ($Image.imageId -ceq 'ge-proton') { $paths += 'games/proton' }
     $tree = git ls-tree -r HEAD -- @paths | Where-Object { $_ -cnotmatch '\ttools/tests/' }
     if ($LASTEXITCODE -or -not $tree) { throw 'ビルド入力を確認できません' }
     $versions = @($Image.versions | Sort-Object variantId | Select-Object variantId,sourceVersion,gameVersion,steamBuildId,buildId)
     $text = ($tree -join "`n") + "`n" + (ConvertTo-Json -InputObject $versions -Compress)
     return [Convert]::ToHexStringLower([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($text)))
+}
+
+function Confirm-AcquisitionImage($Artifact) {
+    if ($Artifact.acquisitionImageId -cnotmatch '^sha256:[a-f0-9]{64}\z' -or
+        ($Artifact.steamAppId -and $Artifact.imageDigest -cne $Artifact.acquisitionImageId)) {
+        throw '本体の取得に使ったイメージ ID を確認できません'
+    }
 }

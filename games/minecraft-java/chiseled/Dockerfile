@@ -1,18 +1,15 @@
 ARG JAVA_IMAGE_ID=java25
 ARG JAVA_PAYLOAD_SOURCE=game-source
-ARG JAVA21_SOURCE=scratch
-ARG JAVA25_SOURCE=scratch
 
-FROM ${JAVA21_SOURCE} AS source-java21
+FROM java-tools AS source-java21
 ARG JAVA21_VERSION
 ENV MINECRAFT_BUILD_VERSION=${JAVA21_VERSION}
 
-FROM ${JAVA25_SOURCE} AS source-java25
+FROM java-tools AS source-java25
 ARG JAVA25_VERSION
 ENV MINECRAFT_BUILD_VERSION=${JAVA25_VERSION}
 
 FROM source-${JAVA_IMAGE_ID} AS download
-ARG JAVA_INSTALLER
 ARG JAVA_VANILLA_COMMAND
 ARG JAVA_PAPER_COMMAND
 ARG JAVA_MOJANG_METADATA_URL
@@ -51,6 +48,8 @@ COPY --from=engine /tmp/chiseled-crossplay/ /opt/game-engine/paper/crossplay/
 COPY --from=engine /opt/java/openjdk/ /opt/java/openjdk/
 COPY --from=engine /tmp/chiseled-engine/ /opt/game-engine/
 COPY --from=engine /usr/local/bin/rcon-cli /usr/local/bin/mc-server-runner /usr/local/bin/
+COPY --from=engine /usr/share/doc/mc-server-runner/ /usr/share/doc/mc-server-runner/
+COPY --from=engine /usr/share/doc/rcon-cli/ /usr/share/doc/rcon-cli/
 COPY --from=vanilla-bundle /tmp/chiseled-engine/vanilla/bundle/ /opt/game-engine/vanilla/bundle/
 ENV PATH=/opt/java/openjdk/bin:/usr/local/bin JAVA_HOME=/opt/java/openjdk
 EXPOSE 25565/tcp 19132/tcp 19132/udp

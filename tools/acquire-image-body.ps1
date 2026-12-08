@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory)][System.Collections.IDictionary]$Image,
+    [Parameter(Mandatory)][ValidatePattern('^sha256:[a-f0-9]{64}\z')][string]$AcquisitionImageId,
     [string]$VariantId = '',
-    [System.Collections.IDictionary]$ObservedVersion,
+    $ObservedVersion,
     [Parameter(Mandatory)][string]$OutputDirectory
 )
 $ErrorActionPreference = 'Stop'
@@ -26,12 +27,11 @@ function Get-InstallerArguments($Recipe, [string]$RequestedVersion, [string]$Var
             throw '検知した installer の variant・版が不正'
         }
     }
-    if ($Recipe.installerPath -cnotmatch '^/[A-Za-z0-9._/-]+$' -or
-        $command -cnotmatch '^[a-z0-9][a-z0-9-]+$' -or $version -cnotmatch '^[A-Za-z0-9._-]+$' -or
+    if ($command -cnotin @('install-vanilla','install-paper') -or $version -cnotmatch '^[A-Za-z0-9._-]+$' -or
         ($Observation -and $version -ceq 'LATEST')) {
         throw 'installer レシピ・variant・版が不正'
     }
-    return @($Recipe.installerPath, $command, $version) + $options
+    return @($command, $version) + $options
 }
 
 $recipe = $Image.startupCache
@@ -44,6 +44,9 @@ switch ($recipe.kind) {
     'installer' {
         $downloadScript = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../games/minecraft-java/chiseled/acquire.sh') -Raw
         $downloadArguments = @(Get-InstallerArguments $recipe $requestedVersion $VariantId $ObservedVersion)
+        $downloadEnvironment = @('--env', "JAVA_MOJANG_METADATA_URL=$($recipe.updateProbes.vanilla.metadataUrl)",
+            '--env', "JAVA_PAPER_METADATA_URL=$($recipe.updateProbes.paper.metadataUrl)",
+            '--env', "JAVA_PAPER_CHANNEL=$($recipe.updateProbes.paper.channel)")
     }
     'official-zip' {
         $downloadScript = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../games/minecraft-bedrock/chiseled/acquire.sh') -Raw
@@ -51,11 +54,9 @@ switch ($recipe.kind) {
             @($recipe.allowedDataRoots | ForEach-Object { $_.TrimEnd('/') })
         $downloadEnvironment = @('--env', "GAME_DOWNLOAD_URL_PATTERN=$($recipe.downloadUrlPattern)")
     }
-    { -not $_ -or $_ -eq 'steam' } {
-        $downloadScript = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'steamcmd/install.sh') -Raw
+    'steam' {
         $archiveRoot = '/tmp/game-download'
-        $install = "$archiveRoot/$($recipe.installSubPath)".TrimEnd('/')
-        $downloadArguments = @($recipe.steamCmdPath, $install, $recipe.steamPlatform, $recipe.steamAppId, $recipe.requiredFile, $archiveRoot)
+        $downloadArguments = @('/usr/local/bin/steamcmd', $archiveRoot, $recipe.steamPlatform, $recipe.steamAppId, $recipe.requiredFile, $archiveRoot)
     }
     default { throw '本体の取得方法が不明' }
 }
@@ -65,10 +66,12 @@ $containerName = 'game-download-' + [guid]::NewGuid().ToString('N')
 $archive = Join-Path $output 'startup-cache.tar.gz'
 $infoPath = Join-Path $output 'startup-cache-info.json'
 try {
-    # サーバーの entrypoint を呼ばず、取得用に指定されたユーザーだけを明示する。
-    $userArguments = if ($recipe.user) { @('--user', $recipe.user) } else { @() }
-    $downloadScript = $downloadScript.Replace("`r`n", "`n")
-    & docker run --name $containerName --platform $platform @userArguments @downloadEnvironment --entrypoint /bin/bash $Image.source -c $downloadScript -- @downloadArguments
+    $entry = if ($recipe.kind -ceq 'steam') {
+        @('--entrypoint', '/usr/local/bin/install-game', $AcquisitionImageId)
+    } else {
+        @('--entrypoint', '/bin/bash', $AcquisitionImageId, '-c', $downloadScript.Replace("`r`n", "`n"), '--')
+    }
+    & docker run --name $containerName --platform $platform --pull=never --user 0:0 @downloadEnvironment @entry @downloadArguments
     if ($LASTEXITCODE -ne 0) { throw '本体の取得に失敗。manifest は公開しません' }
     & docker cp "${containerName}:/tmp/startup-cache.tar.gz" $archive
     if ($LASTEXITCODE -ne 0) { throw '本体アーカイブの取り出しに失敗' }
@@ -84,8 +87,10 @@ $manifest = [ordered]@{
     gameId = $Image.gameId; imageId = $Image.imageId; arch = $Image.arch; variantId = $VariantId
     requestedVersion = $requestedVersion; gameVersion = [string]$info.gameVersion
     steamAppId = [string]$recipe.steamAppId; steamBuildId = [string]$info.steamBuildId
-    imageDigest = ($Image.source -split '@', 2)[1]; sha256 = $sha; requiredFile = $info.requiredFile ?? $recipe.requiredFile
-    downloadUser = [string]$recipe.user; entryCount = $info.entryCount; unpackedBytes = $info.unpackedBytes
+    acquisitionImageId = $AcquisitionImageId
+    imageDigest = if ($recipe.kind -ceq 'steam') { $AcquisitionImageId } else { ($Image.source -split '@', 2)[1] }
+    sha256 = $sha; requiredFile = $info.requiredFile ?? $recipe.requiredFile
+    downloadUser = '0:0'; entryCount = $info.entryCount; unpackedBytes = $info.unpackedBytes
     sourceUrl = [string]$info.sourceUrl; sourceSha256 = [string]$info.sourceSha256
 }
 $manifest.sourceVersion = Get-VerifiedBodyVersion $recipe $manifest $archive

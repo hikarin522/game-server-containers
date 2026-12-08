@@ -22,7 +22,14 @@ function Get-MinecraftVersionPair($Image, [string]$UserAgent = 'GameServerContai
         $arguments = @('run', '--rm', '--platform', $platform, '--entrypoint', '/bin/bash')
         foreach ($entry in $selectorEnvironment) { $arguments += @('--env', $entry) }
         $selector = (Get-Content -LiteralPath $selectorPath -Raw).Replace("`r`n", "`n")
-        $result = & docker @arguments $Image.source '-c' $selector
+        $tag = 'game-server-download:probe-' + [guid]::NewGuid().ToString('N')
+        try {
+            $id = & "$PSScriptRoot/build-acquisition-image.ps1" -Image $Image -Tag $tag -Platform $platform
+            $result = & docker @arguments --pull=never $id '-c' $selector
+            if ($LASTEXITCODE) { throw 'Minecraft と Paper の組み合わせを照合できない' }
+        } finally {
+            & docker image rm --no-prune $tag 2>$null | Out-Null
+        }
     }
     if ($LASTEXITCODE -ne 0) { throw 'Minecraft と Paper の組み合わせを照合できない' }
     $selected = $result | ConvertFrom-Json -AsHashtable

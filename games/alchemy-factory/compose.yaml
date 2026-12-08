@@ -24,6 +24,12 @@ services:
           libfontconfig1_libs fonts-dejavu-core_fonts libfreetype6_libs libgl1_libs
           libglx-mesa0_libs libgl1-mesa-dri_libs libvulkan1_libs libasound2t64_libs
           libpixman-1-0_libs libnettle8t64_libs
+  proton-source:
+    profiles: [build]
+    platform: linux/amd64
+    build:
+      platforms: [linux/amd64]
+      context: ../proton
   xvfb-source:
     profiles: [build]
     platform: linux/amd64
@@ -59,7 +65,7 @@ services:
       additional_contexts:
         chiseled-root: service:chiseled-root
         xvfb-source: service:xvfb-source
-        engine: docker-image://docker.io/idarlafish/alchemy-factory-server@sha256:5fd47c50118cfb53b9f374799e35a5af9c89b0b8b5529abf4f59f3e5b9b595a8
+        proton-source: service:proton-source
         steam-body: service:steam-body
       args:
         BODY_SOURCE: steam
@@ -86,17 +92,13 @@ x-release:
   images:
     - imageId: ge-proton
       requestedVersion: ''
-      sourceContext: engine
   startupCache:
     fixedImageBuild:
       protonLauncher: alchemy
       target: game
       contexts:
-        engine: source
         steam-body: artifact
       arguments:
         STEAM_BUILD_ID: artifact.steamBuildId
         BODY_SHA256: artifact.sha256
-    user: '1000:1000'
-    steamCmdPath: '/home/steam/steamcmd/steamcmd.sh'
     kind: steam

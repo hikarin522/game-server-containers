@@ -8,7 +8,10 @@ $image = [pscustomobject]@{ gameId='minecraft-bedrock'; imageId='stable'; arch='
 $image | Add-Member fingerprint (Get-ReleaseFingerprint $image)
 $env:CANDIDATE = $image | ConvertTo-Json -Depth 8 -Compress
 $digest = 'sha256:' + ('a'*64)
-$artifact = @{ gameId=$image.gameId; imageId=$image.imageId; arch=$image.arch; variantId=''; sourceVersion=$version.sourceVersion; sha256='b'*64 }
+$artifact = @{
+    gameId=$image.gameId; imageId=$image.imageId; arch=$image.arch; variantId=''; sourceVersion=$version.sourceVersion
+    sha256='b'*64; acquisitionImageId='sha256:'+('c'*64); imageDigest='sha256:'+('d'*64)
+}
 $channel = 'minecraft-bedrock-stable-x86_64'
 $tag = "$channel-$($image.fingerprint)"
 $source = 'ghcr.io/owner/source-images'
