@@ -20,6 +20,7 @@ concurrency:
   cancel-in-progress: false
 env:
   GAME_IMAGE_PACKAGE: ${{ vars.GAME_IMAGE_PACKAGE }}
+  GAME_IMAGE_PACKAGE_PREFIX: ${{ vars.GAME_IMAGE_PACKAGE_PREFIX }}
   OWNER_TYPE: ${{ github.event.repository.owner.type }}
 jobs:
   observe:
@@ -81,7 +82,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./.github/scripts/publish-image.ps1 -Prepare
+        run: ./.github/scripts/distribute-image.ps1 -Prepare
       - if: steps.prepare.outputs.build == 'true'
         uses: docker/setup-docker-action@3f1ab1ab0e29231562e4db4ca600c1a49653bac6 # v5.7.0
         with:
@@ -109,4 +110,4 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./.github/scripts/publish-image.ps1
+        run: ./.github/scripts/distribute-image.ps1
