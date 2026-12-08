@@ -50,3 +50,13 @@ if ((Get-ReleaseFingerprint $image) -cne $first) { throw 'variant の列挙順�
 $image.versions[0].sourceVersion = 'vanilla:1.21.12'
 if ((Get-ReleaseFingerprint $image) -ceq $first) { throw '版の変更を検出できません' }
 Write-Host '発行先、digest、ビルド入力の照合を確認しました'
+
+. "$PSScriptRoot/../../.github/scripts/game-package.ps1"
+if ((Get-GamePackageName 'minecraft-java' 'dedicated-server' 'old') -cne 'dedicated-server-minecraft-java') { throw 'ゲーム別の配布先が不正' }
+if ((Get-GamePackageName 'minecraft-java' '' 'old') -cne 'old') { throw '移行前の配布先が不正' }
+$refused = $false
+try { Get-GamePackageName 'missing-recipe' 'distributed' '' | Out-Null } catch { $refused = $true }
+if (!$refused) { throw 'レシピがないゲームを受理しました' }
+if (!(Test-PublicationNeeded 'digest' 'digest' '' $true)) { throw '既定タグの欠落を見逃しました' }
+if (Test-PublicationNeeded 'digest' 'digest' 'another' $false) { throw '別 variant に既定タグを更新させました' }
+if (Test-PublicationNeeded 'digest' 'digest' 'digest' $true) { throw '同じ既定タグを重複発行しました' }
