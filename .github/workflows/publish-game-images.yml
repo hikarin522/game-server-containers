@@ -4,10 +4,6 @@ on:
     - cron: '4,19,34,49 * * * *'
   workflow_dispatch:
     inputs:
-      seed:
-        description: 空の初期パッケージだけを作成する
-        type: boolean
-        default: false
       game:
         description: 対象のゲーム ID（空欄で全件）
         required: false
@@ -26,35 +22,8 @@ env:
   GAME_IMAGE_PACKAGE: ${{ vars.GAME_IMAGE_PACKAGE }}
   OWNER_TYPE: ${{ github.event.repository.owner.type }}
 jobs:
-  seed:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.seed && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && vars.GAME_IMAGE_PACKAGE == 'game-server-builds' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      packages: write
-    steps:
-      - name: Initialize empty private package
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          owner="${GITHUB_REPOSITORY_OWNER,,}"
-          endpoint="/users/$owner/packages/container/$GAME_IMAGE_PACKAGE"
-          if gh api "$endpoint" > "$RUNNER_TEMP/package.json" 2>"$RUNNER_TEMP/api-error"; then
-            jq -e --arg name "$GAME_IMAGE_PACKAGE" --arg owner "$owner" '.name==$name and .visibility=="private" and (.owner.login|ascii_downcase)==$owner' "$RUNNER_TEMP/package.json" > /dev/null
-          else
-            grep -q 'HTTP 404' "$RUNNER_TEMP/api-error"
-            ref="ghcr.io/$owner/$GAME_IMAGE_PACKAGE:bootstrap"
-            mkdir "$RUNNER_TEMP/empty"
-            printf 'FROM scratch\nLABEL org.opencontainers.image.title="Registry initialization"\n' | docker build --provenance=false --network=none --tag "$ref" --file - "$RUNNER_TEMP/empty"
-            printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-            docker push "$ref"
-          fi
-          gh api "$endpoint" | jq -e --arg name "$GAME_IMAGE_PACKAGE" --arg owner "$owner" '.name==$name and .package_type=="container" and .visibility=="private" and (.owner.login|ascii_downcase)==$owner' > /dev/null
-
   observe:
-    if: ${{ github.ref == 'refs/heads/main' && !inputs.seed && (github.event_name == 'schedule' || github.actor == github.repository_owner) && vars.GAME_IMAGE_PUBLISH_ENABLED == 'true' }}
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.actor == github.repository_owner) && vars.GAME_IMAGE_PUBLISH_ENABLED == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

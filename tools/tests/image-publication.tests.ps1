@@ -3,8 +3,23 @@ $ErrorActionPreference = 'Stop'
 $env:GITHUB_REPOSITORY_OWNER = 'test-owner'
 $env:GAME_IMAGE_PACKAGE = 'test-images'
 $package = @{ name='test-images'; owner=@{login='test-owner'}; package_type='container'; visibility='private' }
-function gh { $global:LASTEXITCODE=0; $package | ConvertTo-Json }
+function gh {
+    $global:LASTEXITCODE=0
+    if ($args[-1] -like '*/versions?per_page=1') { return ('[{"name":"sha256:' + ('a' * 64) + '"}]') }
+    $package | ConvertTo-Json
+}
+$anonymousStatus = 403
+function Invoke-WebRequest {
+    if ($args[0] -like '*/token?*') { return @{ StatusCode=200; Content='{"token":"test"}' } }
+    return @{StatusCode=$anonymousStatus}
+}
+
 if ((Confirm-PrivatePackage) -cne 'ghcr.io/test-owner/test-images') { throw '非公開パッケージの宛先が不正' }
+$anonymousStatus = 200
+$refused = $false
+try { Confirm-PrivatePackage | Out-Null } catch { $refused = $true }
+if (!$refused) { throw '匿名で取得できる既存の manifest を受理しました' }
+$anonymousStatus = 403
 foreach ($field in @('visibility','name','package_type')) {
     $original = $package[$field]
     $package[$field] = 'invalid'
