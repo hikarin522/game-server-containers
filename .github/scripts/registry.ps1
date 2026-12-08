@@ -36,7 +36,11 @@ function Confirm-PrivatePackage {
 function Get-ManifestDigest([string]$Reference) {
     $result = skopeo inspect --no-tags --format '{{.Digest}}' "docker://$Reference" 2>&1
     if ($LASTEXITCODE) {
-        if (($result -join ' ') -match '(?i)manifest unknown|manifest_unknown') { return $null }
+        if (($result -join ' ') -match '(?i)manifest unknown|manifest_unknown') {
+            # 初回発行では未登録タグが正常。Actions の pwsh に失敗コードを残さない。
+            $global:LASTEXITCODE = 0
+            return $null
+        }
         throw 'レジストリから manifest を確認できません'
     }
     if ($result -cnotmatch '^sha256:[a-f0-9]{64}$') { throw 'manifest digest が不正です' }
