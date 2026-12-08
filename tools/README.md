@@ -1,0 +1,19 @@
+# 開発用ツール
+
+Docker Compose で起動する手順はリポジトリの README を参照してください。 [起動手順](../README.md)
+
+## 配布元の版を照合するビルド
+
+配布元で観測した版と取得した本体を照合し、`release-build.json` を出力します。PowerShell 7.5 以降、.NET SDK 11.0.100 以降、Docker API 1.49 以降（Linux コンテナ、containerd image store）が必要です。リポジトリのルートで、未作成のディレクトリを出力先に指定します。
+
+```powershell
+./tools/build-image.ps1 -GameId satisfactory -OutputDirectory ./artifacts/satisfactory-build
+```
+
+## Proton ランチャーの設定
+
+ICARUS と Alchemy Factory のランチャーは、イメージ内の `/opt/proton-launcher/launcher.json` から実行ファイル、作業ディレクトリ、既定の引数を読みます。Steam の保存先は `HOME`、`STEAM_COMPAT_CLIENT_INSTALL_PATH`、`STEAM_COMPAT_DATA_PATH` から読みます。
+
+Docker の環境変数で設定を上書きできます。`GAME_SERVER_LAUNCHER__Arguments__0` は既定の先頭引数、`GAME_SERVER_LAUNCHER__Steam__Home` は Steam のホームを変更します。パスにはコンテナ内の絶対パスを指定してください。
+
+`docker run IMAGE ARG...` の引数はゲームにそのまま渡されます。コンテナを停止するとランチャーは Wine にセッションの終了を要求し、ゲームと Wine の両方が終了するまで待ちます。
