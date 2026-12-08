@@ -1,0 +1,36 @@
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/../../.github/scripts/registry.ps1"
+$env:GITHUB_REPOSITORY_OWNER = 'test-owner'
+$env:GAME_IMAGE_PACKAGE = 'test-images'
+$package = @{ name='test-images'; owner=@{login='test-owner'}; package_type='container'; visibility='private' }
+function gh { $global:LASTEXITCODE=0; $package | ConvertTo-Json }
+if ((Confirm-PrivatePackage) -cne 'ghcr.io/test-owner/test-images') { throw '非公開パッケージの宛先が不正' }
+foreach ($field in @('visibility','name','package_type')) {
+    $original = $package[$field]
+    $package[$field] = 'invalid'
+    $refused = $false
+    try { Confirm-PrivatePackage | Out-Null } catch { $refused = $true }
+    if (!$refused) { throw "不正な $field を受理しました" }
+    $package[$field] = $original
+}
+function skopeo { $global:LASTEXITCODE = $status; $reply }
+$status = 1
+$reply = 'manifest unknown'
+if (Get-ManifestDigest 'test:missing') { throw '未発行タグを見失いました' }
+$reply = 'unauthorized'
+$refused = $false
+try { Get-ManifestDigest 'test:private' | Out-Null } catch { $refused=$true }
+if (!$refused) { throw '権限エラーを未発行タグと誤認しました' }
+$status = 0
+$reply = 'sha256:' + ('a'*64)
+if ((Get-ManifestDigest 'test:published') -cne $reply) { throw 'digest の読み取りに失敗しました' }
+$image = @{ gameId='minecraft-java'; versions=@(
+    @{variantId='paper';sourceVersion='paper:123'}, @{variantId='vanilla';sourceVersion='vanilla:1.21.11'}
+) }
+$image.versions = @($image.versions | ForEach-Object { [pscustomobject]$_ })
+$first = Get-ReleaseFingerprint $image
+[array]::Reverse($image.versions)
+if ((Get-ReleaseFingerprint $image) -cne $first) { throw 'variant の列挙順で入力 fingerprint が変わりました' }
+$image.versions[0].sourceVersion = 'vanilla:1.21.12'
+if ((Get-ReleaseFingerprint $image) -ceq $first) { throw '版の変更を検出できません' }
+Write-Host '発行先、digest、ビルド入力の照合を確認しました'
