@@ -151,5 +151,5 @@ if ($Architecture -cne 'amd64' -or -not $Slices) { throw 'rootfs の構成が違
             if ($release.fixedImageReference -cne $gameTag -or $removed -ccontains $gameTag) { throw '完成イメージの保持に失敗' }
         }
     }
-    Write-Host '2タイトルの GE-Proton イメージの入力・出力・タグ衝突・後片付けを確認'
+    Write-Host '2タイトルの WineHQ Wine 11.0 イメージの入力・出力・タグ衝突・後片付けを確認'
 } finally { $root.Delete($true) }

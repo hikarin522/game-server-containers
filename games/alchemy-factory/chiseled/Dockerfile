@@ -41,7 +41,9 @@ ARG STEAM_BUILD_ID
 ARG SOURCE_VERSION=steam:public:${STEAM_BUILD_ID}
 COPY --from=chiseled-root / /
 COPY --from=xvfb-source /out/ /
-COPY --link --from=proton-source /opt/proton/ /opt/proton/
+COPY --link --from=proton-source /opt/wine-stable/ /opt/wine-stable/
+COPY --from=proton-source /usr/share/doc/wine-stable/ /usr/share/doc/wine-stable/
+COPY --from=proton-source /usr/share/doc/wine-stable-amd64/ /usr/share/doc/wine-stable-amd64/
 COPY --link --from=payload /game-runtime/ /opt/alchemy-server/
 COPY games/alchemy-factory/chiseled/ServerConfig.ini /opt/alchemy-settings/ServerConfig.ini
 COPY --link --from=proton-source /opt/steam-client/steamclient.so /opt/steam-client/steamclient.so
@@ -57,9 +59,6 @@ ENV HOME=/data/steam/home \
     USER=steam \
     STEAM_COMPAT_CLIENT_INSTALL_PATH=/data/steam \
     STEAM_COMPAT_DATA_PATH=/data/proton \
-    PROTON_USE_WINED3D=1 \
-    PROTONFIXES_DISABLE=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
     SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 LABEL io.github.hikarin522.game-server-containers.direct-entrypoint="1" \
       io.github.hikarin522.game-server-containers.source-version="$SOURCE_VERSION"

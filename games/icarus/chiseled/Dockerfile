@@ -38,7 +38,9 @@ ARG STEAM_BUILD_ID
 ARG SOURCE_VERSION=steam:public:${STEAM_BUILD_ID}
 COPY --from=chiseled-root / /
 COPY --from=xvfb-source /out/ /
-COPY --link --from=proton-source /opt/proton/ /opt/proton/
+COPY --link --from=proton-source /opt/wine-stable/ /opt/wine-stable/
+COPY --from=proton-source /usr/share/doc/wine-stable/ /usr/share/doc/wine-stable/
+COPY --from=proton-source /usr/share/doc/wine-stable-amd64/ /usr/share/doc/wine-stable-amd64/
 COPY --link --from=payload /game-runtime/ /opt/icarus-server/
 COPY --link --from=proton-source /opt/steam-client/steamclient.so /opt/steam-client/steamclient.so
 COPY --from=payload --chown=1000:1000 /empty-data/ /data/
@@ -57,9 +59,6 @@ ENV HOME=/data/steam/home \
     STEAM_COMPAT_DATA_PATH=/data/proton \
     SteamAppId=1149460 \
     SteamGameId=1149460 \
-    PROTON_USE_WINED3D=1 \
-    PROTONFIXES_DISABLE=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
     SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 LABEL io.github.hikarin522.game-server-containers.direct-entrypoint="1" \
       io.github.hikarin522.game-server-containers.source-version="$SOURCE_VERSION"

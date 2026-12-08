@@ -6,7 +6,7 @@ namespace GameServerContainers.Launchers;
 internal sealed class ProtonRuntime(IOptions<SteamRuntimePaths> options)
 {
     private const string SteamClientLibrary = "/opt/steam-client/steamclient.so";
-    private const string ProtonExecutable = "/opt/proton/proton";
+    internal const string WineBin = "/opt/wine-stable/bin";
 
     private readonly SteamRuntimePaths paths = options.Value;
 
@@ -45,9 +45,9 @@ internal sealed class ProtonRuntime(IOptions<SteamRuntimePaths> options)
 
     public Process StartGame(string executable, string workingDirectory, string display, IReadOnlyList<string> arguments)
     {
-        var start = new ProcessStartInfo("/usr/bin/python3.12")
+        var start = new ProcessStartInfo(WineBin + "/wine")
         {
-            ArgumentList = { ProtonExecutable, "run", executable },
+            ArgumentList = { executable },
             WorkingDirectory = workingDirectory,
         };
         foreach (var argument in arguments)
@@ -55,7 +55,7 @@ internal sealed class ProtonRuntime(IOptions<SteamRuntimePaths> options)
             start.ArgumentList.Add(argument);
         }
 
-        ConfigureEnvironment(start, display);
+        ConfigureWineEnvironment(start, paths.CompatibilityDataPath, display);
         return Process.Start(start)!;
     }
 
