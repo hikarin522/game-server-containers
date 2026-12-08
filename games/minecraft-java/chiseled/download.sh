@@ -9,14 +9,18 @@ version=$(curl -fsSL "$JAVA_MOJANG_METADATA_URL" | jq -er --arg requested "$requ
 [[ "$version" =~ ^[A-Za-z0-9._-]+$ ]]
 
 paper_url=${JAVA_PAPER_METADATA_URL//\{version\}/$version}
-paper_build=$(curl -fsSL -A 'GameServerContainers/1.0 (https://github.com/hikarin522)' "$paper_url" |
+if ! paper_build=$(curl -fsSL -A 'GameServerContainers/1.0 (https://github.com/hikarin522)' "$paper_url" |
     jq -er --arg version "$version" --arg channel "$JAVA_PAPER_CHANNEL" '
         [.[] | select(.channel == $channel)]
+        | select(length > 0)
         | select(all(.[]; (.id | type == "number" and . > 0 and floor == .)))
         | select((map(.id) | unique | length) == length)
         | max_by(.id) | .id as $id
-        | select(.downloads["server:default"].url | startswith("https://") and endswith("-\($version)-\($id).jar"))
-        | $id')
+        | select(.downloads["server:default"].url | strings | startswith("https://") and endswith("-\($version)-\($id).jar"))
+        | $id'); then
+    printf 'Minecraft %s に対応する Paper の %s ビルドを確認できません。\n' "$version" "$JAVA_PAPER_CHANNEL" >&2
+    exit 1
+fi
 [[ "$paper_build" =~ ^[1-9][0-9]*$ ]]
 
 for variant in vanilla paper; do
