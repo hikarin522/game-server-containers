@@ -53,7 +53,9 @@ COPY --from=launcher /out/ProtonLauncher /usr/local/bin/icarus-launch
 COPY games/icarus/chiseled/launcher.json /opt/proton-launcher/launcher.json
 WORKDIR /opt/icarus-server
 # SteamCMD の配布 App ID は 2089300。Steam Game Server API の実行 App ID は 1149460。
-ENV HOME=/data/steam/home \
+# 専用サーバーはネイティブの Windows 実行ファイル。初回の Mono / Gecko インストール画面を開かない。
+ENV WINEDLLOVERRIDES="mscoree,mshtml=" \
+    HOME=/data/steam/home \
     USER=steam \
     STEAM_COMPAT_CLIENT_INSTALL_PATH=/data/steam \
     STEAM_COMPAT_DATA_PATH=/data/proton \

@@ -23,7 +23,7 @@ services:
           libxrender1_libs libxfixes3_libs libxcursor1_libs libxi6_libs
           libfontconfig1_libs fonts-dejavu-core_fonts libfreetype6_libs libgl1_libs
           libglx-mesa0_libs libgl1-mesa-dri_libs libvulkan1_libs libasound2t64_libs
-          libpixman-1-0_libs libnettle8t64_libs
+          libpixman-1-0_libs libnettle8t64_libs libunwind8_libs libgnutls30t64_libs
   proton-source:
     profiles: [build]
     platform: linux/amd64

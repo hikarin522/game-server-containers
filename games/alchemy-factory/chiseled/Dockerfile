@@ -55,7 +55,9 @@ COPY THIRD-PARTY-NOTICES.txt /usr/share/doc/proton-launcher/THIRD-PARTY-NOTICES.
 COPY --from=launcher /out/ProtonLauncher /usr/local/bin/alchemy-launch
 COPY games/alchemy-factory/chiseled/launcher.json /opt/proton-launcher/launcher.json
 WORKDIR /opt/alchemy-server
-ENV HOME=/data/steam/home \
+# 専用サーバーはネイティブの Windows 実行ファイル。初回の Mono / Gecko インストール画面を開かない。
+ENV WINEDLLOVERRIDES="mscoree,mshtml=" \
+    HOME=/data/steam/home \
     USER=steam \
     STEAM_COMPAT_CLIENT_INSTALL_PATH=/data/steam \
     STEAM_COMPAT_DATA_PATH=/data/proton \
