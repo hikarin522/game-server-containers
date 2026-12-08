@@ -10,6 +10,7 @@ RUN mkdir /opt/steamcmd && tar -xzf /tmp/steamcmd.tar.gz -C /opt/steamcmd \
 # 初回のクライアント更新を共通段で済ませ、各ゲームの取得・版検知で再利用する。
 RUN steamcmd +quit && test -s /opt/steamcmd/linux64/steamclient.so
 COPY --chmod=0755 install.sh /usr/local/bin/install-game
+COPY --chmod=0755 pack-game-body.sh /usr/local/bin/pack-game-body
 
 FROM steamcmd AS server
 ARG STEAM_APP_ID

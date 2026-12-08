@@ -45,8 +45,6 @@ esac
 test -s "$target"
 test ! -e /tmp/game-download/eula.txt
 test ! -e /tmp/game-download/server.properties
-test -z "$(find /tmp/game-download -mindepth 1 ! -type d ! -type f -print -quit)"
-count=$(find /tmp/game-download -mindepth 1 -printf '1\n' | wc -l)
-bytes=$(find /tmp/game-download -type f -printf '%s\n' | awk '{ sum += $1 } END { printf "%.0f", sum }')
-tar -czf /tmp/startup-cache.tar.gz -C /tmp/game-download .
+archive_stats=$(pack-game-body /tmp/game-download /tmp/startup-cache.tar.gz)
+read -r count bytes <<< "$archive_stats"
 printf '{"gameVersion":"%s","requiredFile":"%s","entryCount":%s,"unpackedBytes":%s}\n' "$version" "$required" "$count" "$bytes" > /tmp/startup-cache-info.json

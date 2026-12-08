@@ -29,3 +29,4 @@ RUN --network=none --mount=from=binaries,target=/archives,readonly \
         tar -xzf "/archives/$tool.tar.gz" -C /usr/local/bin "$tool"; \
         tar -xzf "/archives/$tool.tar.gz" -C "/usr/share/doc/$tool" LICENSE; \
     done
+COPY --chmod=0755 tools/steamcmd/pack-game-body.sh /usr/local/bin/pack-game-body

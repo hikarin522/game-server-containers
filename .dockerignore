@@ -3,6 +3,8 @@
 !global.json
 !nuget.config
 !tools/
+!tools/steamcmd/
+!tools/steamcmd/pack-game-body.sh
 !games/
 !games/**/
 !games/**/*.sh
