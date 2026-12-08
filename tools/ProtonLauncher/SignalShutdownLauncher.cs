@@ -84,18 +84,16 @@ internal static class SignalShutdownLauncher
     {
         ProtonRuntime.ConfigureWineEnvironment(start, compatibilityData, display);
         start.Environment["WINEDEBUG"] = "-all";
-        using var process = Process.Start(start)!;
-        try
+        using var timeout = new CancellationTokenSource(HelperTimeout);
+        var status = await Process.RunAsync(start, timeout.Token);
+        if (status.Canceled)
         {
-            await process.WaitForExitAsync().WaitAsync(HelperTimeout);
-            if (process.ExitCode != 0)
-            {
-                throw new InvalidOperationException($"Wine の停止補助処理に失敗しました (exit={process.ExitCode})");
-            }
+            throw new TimeoutException("Wine の停止補助処理が時間内に終了しませんでした");
         }
-        finally
+
+        if (status.ExitCode != 0)
         {
-            LinuxProcess.TerminateAndWait(process, HelperTimeout);
+            throw new InvalidOperationException($"Wine の停止補助処理に失敗しました (exit={status.ExitCode})");
         }
     }
 }

@@ -1,17 +1,13 @@
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace GameServerContainers.Launchers;
 
-internal static partial class LinuxProcess
+internal static class LinuxProcess
 {
-    private const int NoSuchProcess = 3;
-    private const int Terminate = 15;
-
     public static void TerminateAndWait(Process? process, TimeSpan gracePeriod)
     {
-        if (process is not null && !process.HasExited && SendTerminate(process.Id) && !process.WaitForExit(gracePeriod))
+        if (process is not null && !process.HasExited && process.Signal(PosixSignal.SIGTERM) && !process.WaitForExit(gracePeriod))
         {
             KillAndWait(process);
         }
@@ -30,24 +26,4 @@ internal static partial class LinuxProcess
 
         process.WaitForExit();
     }
-
-    private static bool SendTerminate(int pid)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pid);
-        if (Kill(pid, Terminate) == 0)
-        {
-            return true;
-        }
-
-        var error = Marshal.GetLastPInvokeError();
-        if (error == NoSuchProcess)
-        {
-            return false;
-        }
-
-        throw new Win32Exception(error, "ゲームプロセスに停止シグナルを送れません");
-    }
-
-    [LibraryImport("libc.so.6", EntryPoint = "kill", SetLastError = true)]
-    private static partial int Kill(int pid, int signal);
 }

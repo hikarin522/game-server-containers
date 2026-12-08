@@ -1,6 +1,6 @@
 # ゲームサーバーを Docker で起動する
 
-PowerShell 7.5 以降、.NET SDK 10.0.404 以降、Docker API 1.49 以降（Linux コンテナ、containerd image store）を使用します。初回はゲーム配布元と公開コンテナレジストリへ接続して、専用サーバーをビルドします。
+PowerShell 7.5 以降、.NET SDK 11.0.100 以降、Docker API 1.49 以降（Linux コンテナ、containerd image store）を使用します。初回はゲーム配布元と公開コンテナレジストリへ接続して、専用サーバーをビルドします。
 
 ## 起動と停止
 

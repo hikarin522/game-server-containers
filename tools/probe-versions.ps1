@@ -9,7 +9,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'get-image-recipes.ps1')
 if ($UserAgent.Length -gt 256 -or $UserAgent -match '[\r\n]' -or $UserAgent -notmatch 'https://|@') { throw '連絡先を含む User-Agent が必要です' }
-$parser = Join-Path $PSScriptRoot 'UpdateProbe/bin/Release/net10.0/UpdateProbe.dll'
+$parser = Join-Path $PSScriptRoot 'UpdateProbe/bin/Release/net11.0/UpdateProbe.dll'
 if (-not (Test-Path -LiteralPath $parser)) { throw '先に dotnet build tools/UpdateProbe -c Release を実行してください' }
 
 function Read-ProbeResponse([string]$Url) {

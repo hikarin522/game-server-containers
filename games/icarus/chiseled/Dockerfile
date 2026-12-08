@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0-noble-aot@sha256:7d223c2b945173edb8c73e5f5d48a64e7cd0ca632ccf95170b857e8eea78913c AS sdk
+FROM mcr.microsoft.com/dotnet/sdk:11.0.100-azurelinux3.0-aot@sha256:0bee7a94ec94a7c7114d1e549aba5f59b80610a7abfa4bbd92252c12b36850ab AS sdk
 WORKDIR /src
 COPY global.json nuget.config Directory.Build.props Directory.Packages.props ./
 
@@ -42,6 +42,7 @@ COPY --from=payload /runtime-identity/ /etc/
 COPY --from=payload --chown=1000:1000 /icarus-data/ /run/icarus/
 COPY --from=payload /usr/bin/tini-static /usr/bin/tini
 COPY --from=payload /usr/share/doc/tini/ /usr/share/doc/tini/
+COPY THIRD-PARTY-NOTICES.txt /usr/share/doc/proton-launcher/THIRD-PARTY-NOTICES.txt
 COPY --from=launcher /out/ProtonLauncher /usr/local/bin/icarus-launch
 COPY games/icarus/chiseled/launcher.json /opt/proton-launcher/launcher.json
 WORKDIR /opt/icarus-server
