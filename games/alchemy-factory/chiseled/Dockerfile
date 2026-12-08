@@ -11,13 +11,16 @@ RUN dotnet publish tools/ProtonLauncher/ProtonLauncher.csproj --configuration Re
 
 FROM scratch AS steam-body
 FROM engine AS payload
-ARG BODY_SOURCE=engine
+ARG BODY_SOURCE=archive
+ARG BODY_SHA256
 ARG STEAM_BUILD_ID=25991518
 USER 0
-RUN --mount=from=steam-body,target=/official-body,readonly set -eu; \
+RUN --network=none --mount=from=steam-body,target=/official-body,readonly set -eu; \
     case "$BODY_SOURCE" in \
         steam) server=/official-body/server ;; \
-        engine) server=/data/server; test -n "$STEAM_BUILD_ID"; \
+        archive) server=$(mktemp -d); \
+            printf '%s  %s\n' "$BODY_SHA256" /official-body/startup-cache.tar.gz | sha256sum --check -; \
+            tar -xzf /official-body/startup-cache.tar.gz -C "$server"; test -n "$STEAM_BUILD_ID"; \
             test "$(awk -F '"' '$2=="buildid" {print $4}' "$server/steamapps/appmanifest_4550060.acf")" = "$STEAM_BUILD_ID" ;; \
         *) exit 1 ;; \
     esac; \
@@ -29,6 +32,7 @@ RUN --mount=from=steam-body,target=/official-body,readonly set -eu; \
     && mkdir -p /empty-data /runtime-identity /game-runtime/AlchemyFactory/Saved/SaveGames \
     && cp -a "$server/AlchemyFactory/Binaries" "$server/AlchemyFactory/Content" /game-runtime/AlchemyFactory/ \
     && cp -a "$server/Engine" "$server"/*.dll "$server/steam_appid.txt" /game-runtime/ \
+    && if [ "$BODY_SOURCE" = archive ]; then rm -rf "$server"; fi \
     && chown -R 1000:1000 /game-runtime/AlchemyFactory/Saved \
     && ln -s /opt/alchemy-settings/ServerConfig.ini /game-runtime/ServerConfig.ini \
     && printf 'steam:x:1000:1000:Steam:/data/steam/home:/usr/sbin/nologin\n' > /runtime-identity/passwd \

@@ -89,7 +89,14 @@ x-release:
       sourceContext: engine
   startupCache:
     fixedImageBuild:
-      useCustomBuilder: true
+      protonLauncher: alchemy
+      target: game
+      contexts:
+        engine: source
+        steam-body: artifact
+      arguments:
+        STEAM_BUILD_ID: artifact.steamBuildId
+        BODY_SHA256: artifact.sha256
     user: '1000:1000'
     steamCmdPath: '/home/steam/steamcmd/steamcmd.sh'
     kind: steam

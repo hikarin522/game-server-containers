@@ -12,6 +12,8 @@ Docker Compose で起動する手順はリポジトリの README を参照して
 ./tools/build-image.ps1 -GameId satisfactory -OutputDirectory ./artifacts/satisfactory-build
 ```
 
+このコマンドは `probe-versions.ps1` で配布元の版を調べ、`build-fixed-game-image-candidate.ps1` で取得した本体を照合してイメージを作ります。Takibi も同じ候補ビルドを呼び出します。
+
 Minecraft Java の同梱クロスプレイプラグインは、対応を確認したゲーム版だけに含めます。新しい正式版に安定版 Paper が出た場合、プラグインの対応確認に先行して Java クライアント用のサーバーをビルドできます。
 
 ## Proton ランチャーの設定

@@ -21,7 +21,7 @@ if ($gameId -cnotmatch '^[a-z0-9-]+\z' -or $imageId -cnotmatch '^[a-z0-9-]+\z' -
 $architecture = if ($Image.arch -ceq 'arm64') { 'arm64' } else { 'amd64' }
 $variants = @('')
 if ($Image.startupCache.kind -ceq 'installer') { $variants = @($Image.startupCache.variantCommands.Keys | Sort-Object) }
-if (-not $variants.Count -or ($recipe.useCustomBuilder -and $variants.Count -ne 1)) {
+if (-not $variants.Count -or ($recipe.protonLauncher -and $variants.Count -ne 1)) {
   throw "全 variant の検知版が必要: $identity"
 }
 $usesInstaller = $Image.startupCache.kind -ceq 'installer'
@@ -83,84 +83,106 @@ try {
   }
 
   $gameDirectory = Join-Path $root "games/$gameId"
-  if ($recipe.useCustomBuilder) {
-    $version = $artifacts['']
-    $release = & (Join-Path $gameDirectory 'chiseled/build-candidate.ps1') -Image $Image `
-      -ArtifactDirectory $artifactDirectories[0] -ExpectedVersion $version -OutputDirectory $output -TagSuffix $tagSuffix
-    $localTags.Add($release.fixedImageReference)
-    if ($release.fixedSettingsImageReference) { $localTags.Add($release.fixedSettingsImageReference) }
+  $rootTag = "game-server-rootfs:fixed-$tagSuffix"
+  $reference = "local-game-server/${gameId}:$tagSuffix"
+  $evidence = 'chiseled-root'
+  $launcher = $recipe.protonLauncher
+  if ($launcher) {
+    $artifact = $artifacts['']
+    if ($launcher -cnotmatch '^[a-z0-9-]+\z' -or $imageId -cne 'ge-proton' -or $platform -cne 'linux/amd64' -or
+        $artifact.gameId -cne $gameId -or $artifact.imageId -cne $imageId -or $artifact.arch -cne $Image.arch -or
+        $Image.startupCache.steamAppId -cnotmatch '^[0-9]+\z' -or $artifact.steamAppId -cne $Image.startupCache.steamAppId -or
+        $artifact.steamBuildId -cnotmatch '^[0-9]+\z' -or $artifact.sourceVersion -cne "steam:public:$($artifact.steamBuildId)" -or
+        $artifact.imageDigest -cne ($Image.source -split '@', 2)[1] -or
+        -not (Test-Path -LiteralPath (Join-Path $artifactDirectories[0] 'startup-cache.tar.gz') -PathType Leaf)) {
+      throw "GE-Proton の本体・版・取得元が一致しない: $identity"
+    }
+    $rootTag = "game-server-rootfs:$launcher-$tagSuffix"
+    $reference = "local-$launcher-game:candidate-$tagSuffix"
+    $evidence = "$launcher-root"
+    $xvfbTag = "local-$launcher-xvfb:candidate-$tagSuffix"
+    foreach ($tag in @($xvfbTag, $rootTag, $reference)) {
+      & docker image inspect $tag 2>$null | Out-Null
+      if ($LASTEXITCODE -eq 0) { throw "候補のローカルタグが既に存在する: $tag" }
+    }
+    $localTags.Add($xvfbTag)
+    $xvfb = Join-Path $root 'games/xvfb'
+    Invoke-FixedDocker @('build', '--provenance=false', '--platform', $platform,
+      '--file', (Join-Path $xvfb 'Dockerfile'), '--tag', $xvfbTag, $xvfb) | Out-Host
   }
-  else {
-    $rootTag = "game-server-rootfs:fixed-$tagSuffix"
-    $localTags.Add($rootTag)
-    & (Join-Path $PSScriptRoot 'build-chiseled-root.ps1') -Architecture $architecture -Slices $recipe.chiselSlices `
-      -Tag $rootTag -EvidenceDirectory (Join-Path $output 'chiseled-root') | Out-Host
+  $localTags.Add($rootTag)
+  & (Join-Path $PSScriptRoot 'build-chiseled-root.ps1') -Architecture $architecture -Slices $recipe.chiselSlices `
+    -Tag $rootTag -EvidenceDirectory (Join-Path $output $evidence) | Out-Host
 
-    $build = @('build', '--platform', $platform, '--provenance=false', '--build-context', "chiseled-root=docker-image://$rootTag")
-    if ($recipe.buildWrapper) {
-      $wrapper = "game-server-input/${gameId}:$tagSuffix"
-      $localTags.Add($wrapper)
-      $payload = Join-Path $output 'java-wrapper'
-      [void][IO.Directory]::CreateDirectory($payload)
-      foreach ($variant in $variants) {
-        $destination = Join-Path $payload "payload/$variant"
-        [void][IO.Directory]::CreateDirectory($destination)
-        $body = Join-Path $output "body-$variant"
-        Copy-Item -LiteralPath (Join-Path $body 'startup-cache.tar.gz') -Destination (Join-Path $destination 'body.tar.gz')
-        Copy-Item -LiteralPath (Join-Path $body "startup-cache-$imageId-$variant.json") -Destination (Join-Path $destination 'manifest.json')
-        [IO.File]::WriteAllText((Join-Path $destination 'body.sha256'), "$($artifacts[$variant].sha256)  body.tar.gz" + [char]10)
-      }
-      [IO.File]::WriteAllText((Join-Path $payload 'Dockerfile'), "FROM $($Image.source)" + [char]10 + "COPY payload/ /opt/game-engine/payload/" + [char]10)
-      Invoke-FixedDocker @('build', '--network', 'none', '--platform', $platform, '--provenance=false', '--tag', $wrapper, $payload) | Out-Host
-      $build += @('--build-context', "game-source=docker-image://$wrapper")
+  $build = @('build', '--platform', $platform, '--provenance=false', '--build-context', "chiseled-root=docker-image://$rootTag")
+  if ($launcher) { $build += @('--build-context', "xvfb-source=docker-image://$xvfbTag") }
+  if ($recipe.buildWrapper) {
+    $wrapper = "game-server-input/${gameId}:$tagSuffix"
+    $localTags.Add($wrapper)
+    $payload = Join-Path $output 'java-wrapper'
+    [void][IO.Directory]::CreateDirectory($payload)
+    foreach ($variant in $variants) {
+      $destination = Join-Path $payload "payload/$variant"
+      [void][IO.Directory]::CreateDirectory($destination)
+      $body = Join-Path $output "body-$variant"
+      Copy-Item -LiteralPath (Join-Path $body 'startup-cache.tar.gz') -Destination (Join-Path $destination 'body.tar.gz')
+      Copy-Item -LiteralPath (Join-Path $body "startup-cache-$imageId-$variant.json") -Destination (Join-Path $destination 'manifest.json')
+      [IO.File]::WriteAllText((Join-Path $destination 'body.sha256'), "$($artifacts[$variant].sha256)  body.tar.gz" + [char]10)
     }
-    if ($recipe.dockerfile -cnotmatch '^(?:[a-z0-9-]+/)*Dockerfile(?:\.[a-z0-9-]+)?\z') {
-      throw "固定候補の Dockerfile が不正: $identity"
-    }
-    $dockerfile = Join-Path $gameDirectory $recipe.dockerfile
-    $gameTarget = if ($recipe.target) { @('--target', $recipe.target) } else { @() }
-    foreach ($context in $recipe.contexts.GetEnumerator()) {
-      if ($context.Key -cnotmatch '^[a-z0-9-]+\z') { throw "固定候補の context 名が不正: $identity" }
-      $value = switch -CaseSensitive ($context.Value) {
-        'source' { "docker-image://$($Image.source)" }
-        'artifact' { if (-not $artifacts['']) { throw "本体は単一の variant が必要: $identity" }; $artifactDirectories[0] }
-        default { throw "固定候補の context 取得元が不正: $identity" }
-      }
-      $build += @('--build-context', "$($context.Key)=$value")
-    }
-    foreach ($argument in $recipe.arguments.GetEnumerator()) {
-      if ($argument.Key -cnotmatch '^[A-Z0-9_]+\z') { throw "固定候補の build 引数名が不正: $identity" }
-      $value = switch -CaseSensitive ($argument.Value) {
-        'artifact.gameVersion' {
-          if ($artifacts[''].gameVersion -cnotmatch '^[0-9]+(?:\.[0-9]+)+\z') { throw "取得した版の形式が不正: $identity" }
-          $artifacts[''].gameVersion
-        }
-        'artifact.steamBuildId' {
-          if ($artifacts[''].steamBuildId -cnotmatch '^[0-9]+\z') { throw "取得した Steam buildId の形式が不正: $identity" }
-          $artifacts[''].steamBuildId
-        }
-        'artifact.sha256' {
-          if (-not $artifacts['']) { throw "本体は単一の variant が必要: $identity" }
-          $artifacts[''].sha256
-        }
-        default {
-          if ($argument.Value -cnotmatch '^[a-z0-9][a-z0-9._-]*\z') { throw "固定候補の build 引数が不正: $identity" }
-          $argument.Value
-        }
-      }
-      $build += @('--build-arg', "$($argument.Key)=$value")
-    }
-    $reference = "local-game-server/${gameId}:$tagSuffix"
-    $localTags.Add($reference)
-    Invoke-FixedDocker ($build + $gameTarget + @('--tag', $reference, '--file', $dockerfile, $root)) | Out-Host
-    $builtPlatform = @((Invoke-FixedDocker @('image', 'inspect', '--platform', $platform, $reference)) | ConvertFrom-Json)[0]
-    $built = @((Invoke-FixedDocker @('image', 'inspect', $reference)) | ConvertFrom-Json)[0]
-    if ($built.Id -cnotmatch '^sha256:[a-f0-9]{64}\z' -or "$($builtPlatform.Os)/$($builtPlatform.Architecture)" -cne $platform -or
-        $builtPlatform.Config.Labels.'io.github.hikarin522.game-server-containers.direct-entrypoint' -cne '1') {
-      throw '固定候補の local image ID / OS / arch / 起動モードが不正'
-    }
-    $release = @{ fixedImageReference = $reference; fixedImageId = $built.Id }
+    [IO.File]::WriteAllText((Join-Path $payload 'Dockerfile'), "FROM $($Image.source)" + [char]10 + "COPY payload/ /opt/game-engine/payload/" + [char]10)
+    Invoke-FixedDocker @('build', '--network', 'none', '--platform', $platform, '--provenance=false', '--tag', $wrapper, $payload) | Out-Host
+    $build += @('--build-context', "game-source=docker-image://$wrapper")
   }
+  if ($recipe.dockerfile -cnotmatch '^(?:[a-z0-9-]+/)*Dockerfile(?:\.[a-z0-9-]+)?\z') {
+    throw "固定候補の Dockerfile が不正: $identity"
+  }
+  $dockerfile = Join-Path $gameDirectory $recipe.dockerfile
+  $gameTarget = if ($recipe.target) { @('--target', $recipe.target) } else { @() }
+  foreach ($context in $recipe.contexts.GetEnumerator()) {
+    if ($context.Key -cnotmatch '^[a-z0-9-]+\z') { throw "固定候補の context 名が不正: $identity" }
+    $value = switch -CaseSensitive ($context.Value) {
+      'source' { "docker-image://$($Image.source)" }
+      'artifact' { if (-not $artifacts['']) { throw "本体は単一の variant が必要: $identity" }; $artifactDirectories[0] }
+      default { throw "固定候補の context 取得元が不正: $identity" }
+    }
+    $build += @('--build-context', "$($context.Key)=$value")
+  }
+  foreach ($argument in $recipe.arguments.GetEnumerator()) {
+    if ($argument.Key -cnotmatch '^[A-Z0-9_]+\z') { throw "固定候補の build 引数名が不正: $identity" }
+    $value = switch -CaseSensitive ($argument.Value) {
+      'artifact.gameVersion' {
+        if ($artifacts[''].gameVersion -cnotmatch '^[0-9]+(?:\.[0-9]+)+\z') { throw "取得した版の形式が不正: $identity" }
+        $artifacts[''].gameVersion
+      }
+      'artifact.steamBuildId' {
+        if ($artifacts[''].steamBuildId -cnotmatch '^[0-9]+\z') { throw "取得した Steam buildId の形式が不正: $identity" }
+        $artifacts[''].steamBuildId
+      }
+      'artifact.sha256' {
+        if (-not $artifacts['']) { throw "本体は単一の variant が必要: $identity" }
+        $artifacts[''].sha256
+      }
+      default {
+        if ($argument.Value -cnotmatch '^[a-z0-9][a-z0-9._-]*\z') { throw "固定候補の build 引数が不正: $identity" }
+        $argument.Value
+      }
+    }
+    $build += @('--build-arg', "$($argument.Key)=$value")
+  }
+  $localTags.Add($reference)
+  Invoke-FixedDocker ($build + $gameTarget + @('--tag', $reference, '--file', $dockerfile, $root)) | Out-Host
+  $builtPlatform = @((Invoke-FixedDocker @('image', 'inspect', '--platform', $platform, $reference)) | ConvertFrom-Json)[0]
+  $built = @((Invoke-FixedDocker @('image', 'inspect', $reference)) | ConvertFrom-Json)[0]
+  if ($built.Id -cnotmatch '^sha256:[a-f0-9]{64}\z' -or "$($builtPlatform.Os)/$($builtPlatform.Architecture)" -cne $platform -or
+      $builtPlatform.Config.Labels.'io.github.hikarin522.game-server-containers.direct-entrypoint' -cne '1') {
+    throw '固定候補の local image ID / OS / arch / 起動モードが不正'
+  }
+  if ($launcher -and ($builtPlatform.Config.User -cne '1000:1000' -or
+      ($builtPlatform.Config.Entrypoint -join ',') -cne "/usr/bin/tini,--,/usr/local/bin/$launcher-launch" -or
+      $builtPlatform.Config.Labels.'io.github.hikarin522.game-server-containers.source-version' -cne $artifact.sourceVersion)) {
+    throw "GE-Proton 候補の起動設定または Steam build の証跡が一致しない: $identity"
+  }
+  $release = @{ fixedImageReference = $reference; fixedImageId = $built.Id }
 
   $release.artifactDirectories = $artifactDirectories.ToArray()
   $release.gameId = $gameId
