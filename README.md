@@ -1,54 +1,71 @@
-# ゲームサーバーを Docker で起動する
+# ゲームサーバーを Docker Compose で起動する
 
-PowerShell 7.5 以降、.NET SDK 11.0.100 以降、Docker API 1.49 以降（Linux コンテナ、containerd image store）を使用します。初回はゲーム配布元と公開コンテナレジストリへ接続して、専用サーバーをビルドします。
+遊びたいゲームのディレクトリで、専用サーバーをビルドして起動できます。ホストに PowerShell や .NET SDK をインストールする必要はありません。必要なのは Linux コンテナを実行できる Docker、BuildKit と Docker Compose です。初回ビルドでは配布元からゲーム本体と依存ファイルをダウンロードします。2回目以降はビルド済みのローカルイメージを再利用できます。
 
-## 起動と停止
+| ゲーム | Linux コンテナの CPU | ホストに公開するポート |
+| --- | --- | --- |
+| [Minecraft Java Edition](games/minecraft-java/compose.yaml) | amd64 / arm64 | TCP 25565 |
+| [Minecraft Bedrock Edition](games/minecraft-bedrock/compose.yaml) | amd64 | TCP 19132、UDP 19140–19147 |
+| [Satisfactory](games/satisfactory/compose.yaml) | amd64 | TCP/UDP 7777、TCP 8888 |
+| [Alchemy Factory](games/alchemy-factory/compose.yaml) | amd64 | UDP 9877、9878 |
+| [Palworld](games/palworld/compose.yaml) | amd64 | UDP 8211 |
+| [Valheim](games/valheim/compose.yaml) | amd64 | UDP 2456、2457 |
+| [ICARUS](games/icarus/compose.yaml) | amd64 | UDP 17777、27015 |
 
-このディレクトリで、[Minecraft EULA](https://aka.ms/MinecraftEULA) を確認してから実行します。ゲーマータグには参加する Xbox アカウント名を指定します。
+## 最初の起動
 
-```powershell
-./tools/start-local-game.ps1 -GameId minecraft-bedrock -AcceptMinecraftEula -AllowListUsers 'YourGamertag' -DataDirectory ./data/bedrock
-docker logs -f game-server-minecraft-bedrock
+例えば Satisfactory は、次の手順で起動できます。ビルドにはリポジトリ内の共通ファイルも使うので、リポジトリ全体を取得してください。
+
+```sh
+git clone https://github.com/hikarin522/game-server-containers.git
+cd game-server-containers/games/satisfactory
+docker compose up --build -d
+docker compose logs -f
 ```
 
-ログに `Server started.` と出たら Bedrock のサーバー追加画面で `127.0.0.1`、ポート `19132` を指定します。LAN 上の別端末から接続するときは初回に `-BindAddress` でホストの LAN 側 IPv4 を指定します。
+同じ PC で Satisfactory のサーバーマネージャーを開き、アドレス `127.0.0.1`、ポート `7777` で追加して初期設定します。ログ表示は Ctrl+C で終了できます。サーバーはバックグラウンドで動き続けます。
 
-```powershell
-docker stop game-server-minecraft-bedrock
-docker start game-server-minecraft-bedrock
+## ゲーム別の設定
+
+設定は各ゲームの `compose.yaml` と同じディレクトリに `.env` を作り、1 行に 1 つずつ `名前=値` を書きます。
+
+- **Minecraft Java** は [Minecraft EULA](https://aka.ms/MinecraftEULA) を確認し、同意した場合に `MINECRAFT_EULA=true` を設定します。CPU は既定で Docker ホストに合わせます。明示する場合は `JAVA_PLATFORM=linux/amd64` または `JAVA_PLATFORM=linux/arm64` を指定します。既定は Java 21・Minecraft 1.21.11 の Paper です。`JAVA_VARIANT=vanilla` で Vanilla を、`JAVA_IMAGE_ID=java25` で Java 25 と最新の Minecraft を選べます。Java 25 版をビルドするには対応する安定版 Paper が必要です。ホストと異なる CPU でビルド・実行するには、その CPU のエミュレーションに対応した Docker 環境が必要です。
+- **Minecraft Bedrock** は EULA への同意に加えて、参加する Xbox ゲーマータグを指定します。例えば2人を許可する場合は `BEDROCK_ALLOWLIST=Player One,Player Two` と書きます。ログに `Server started.` と表示されたらサーバー追加画面でホストのアドレスとポート `19132` を指定します。
+- **Valheim** は `SERVER_PASSWORD` に5文字以上の参加パスワードを設定してから起動します。
+- **Alchemy Factory・Palworld・ICARUS** は必要に応じて `SERVER_PASSWORD` を設定できます。Palworld と ICARUS は管理者用の `ADMIN_PASSWORD` も指定できます。参加パスワードは最大32文字、管理者パスワードは16〜64文字で、半角英数字・`_`・`-` が使えます。
+
+既定の公開先は `127.0.0.1` です。LAN 内の別端末から参加するには、例えば `BIND_ADDRESS=192.168.1.20` のように Docker ホストの LAN 側 IPv4 を指定し、ゲームからそのアドレスに接続します。
+
+Minecraft の2タイトルには `.env.example` があります。これを `.env` としてコピーし、同意と設定を記入してから起動してください。Bedrock の許可リストは初回に `allowlist.json` に保存されます。起動後の参加者の変更は保存済みの許可リストに反映してください。
+
+## ビルドとデータの保存
+
+ゲームを起動せずにイメージだけ用意するには、ゲームのディレクトリで次を実行します。
+
+```sh
+docker compose build server
 ```
 
-`-DataDirectory` はゲーム標準の設定とワールドを置くホストディレクトリです。省略時は `artifacts/local-games/<コンテナ名>` を使います。Linux では UID 1000 のユーザーがこのディレクトリを読み書きできるようにしてください。生成された設定ファイルはゲームを停止して編集できます。起動引数やマウント先を変更する場合は停止後に `docker rm <コンテナ名>` を実行してから、同じデータディレクトリで作り直します。
+Minecraft の設定とワールドはゲーム別の Docker ボリューム `data` に保存します。`docker compose down` でコンテナを作り直してもワールドは残ります。`down -v` はボリュームとワールドも削除します。
 
-## ゲーム別の起動引数
+ほかの5タイトルは、既定で各ゲームの `data/` に設定とセーブを保存します。保存場所を変更する場合は初回起動前に `DATA_DIRECTORY` を指定してください。既存の設定ファイルは次の起動でも使われます。初期設定の変更はゲームを停止してから保存先のファイルを編集します。
 
-| `-GameId` | CPU | 公開ポート | 起動時の指定 |
-| --- | --- | --- | --- |
-| minecraft-bedrock | amd64 | TCP 19132、UDP 19140–19147 | `-AcceptMinecraftEula -AllowListUsers 'Player One','Player Two'` |
-| minecraft-java | arm64 | TCP 25565 | `-AcceptMinecraftEula`。既定は Java 21・Minecraft 1.21.11 の Paper。Vanilla は `-JavaVariant vanilla` |
-| satisfactory | amd64 | TCP/UDP 7777、TCP 8888 | ゲーム内のサーバーマネージャーから初期設定 |
-| alchemy-factory | amd64 | UDP 9877、9878 | 必要に応じて `-Password` |
-| palworld | amd64 | UDP 8211 | 必要に応じて `-Password`、`-AdminPassword` |
-| valheim | amd64 | UDP 2456、2457 | `-Password` で5文字以上を指定 |
-| icarus | amd64 | UDP 17777、27015 | 必要に応じて `-Password`、`-AdminPassword` |
+## 停止と再開
 
-Docker が対象 CPU の Linux イメージを実行できる環境を用意してください。起動時に作成したイメージはローカルに再利用されます。`-ReleasePath` には `tools/build-image.ps1` が生成した `release-build.json` を指定できます。
+起動したゲームのディレクトリで実行します。
 
-Java Edition は次のコマンドで起動できます。
-
-```powershell
-./tools/start-local-game.ps1 -GameId minecraft-java -ImageId java21 -AcceptMinecraftEula -DataDirectory ./data/java
+```sh
+docker compose stop
+docker compose start
 ```
 
-Java 25 で最新の Minecraft を使うには `-ImageId java25` を指定します。Java 25 版のビルドには対象 Minecraft バージョンの安定版 Paper が必要です。
+## 版を照合してビルドする開発用ツール
 
-## ビルドだけ実行する
+配布元で観測した版とゲーム本体を照合し、ビルド記録 `release-build.json` を出力する場合は、リポジトリのルートで既存の PowerShell ツールを実行します。この経路には PowerShell 7.5 以降、.NET SDK 11.0.100 以降、Docker API 1.49 以降（Linux コンテナ、containerd image store）が必要です。出力先には未作成のディレクトリを指定します。
 
 ```powershell
 ./tools/build-image.ps1 -GameId satisfactory -OutputDirectory ./artifacts/satisfactory-build
 ```
-
-出力先には未作成のディレクトリを指定します。配布元の版を確認し、取得した本体の内容と照合してからイメージを作成します。
 
 ## ライセンス
 

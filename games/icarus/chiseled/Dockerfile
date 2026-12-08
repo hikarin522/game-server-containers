@@ -12,15 +12,21 @@ RUN dotnet publish tools/ProtonLauncher/ProtonLauncher.csproj --configuration Re
 FROM proton-source AS payload
 USER 0
 ARG BODY_SHA256
+ARG BODY_SOURCE=archive
 ARG STEAM_BUILD_ID
 # 起動時の再取得を避けるため、取得・照合済みの Steam 本体だけを固定イメージに収める。
-RUN --network=none --mount=type=bind,from=game-body,source=startup-cache.tar.gz,target=/tmp/icarus.tar.gz,readonly \
-    printf '%s  %s\n' "$BODY_SHA256" /tmp/icarus.tar.gz | sha256sum --check - \
-    && mkdir -p /game-runtime /empty-data /runtime-identity /icarus-data/Saved/Config/WindowsServer /icarus-data/Saved/PlayerData/DedicatedServer/Prospects \
-    && tar -xzf /tmp/icarus.tar.gz -C /game-runtime \
-    && test "$(awk -F '"' '$2 == "buildid" { print $4 }' /game-runtime/steamapps/appmanifest_2089300.acf)" = "$STEAM_BUILD_ID" \
-    && test -n "$STEAM_BUILD_ID" \
-    && test -f /game-runtime/Icarus/Binaries/Win64/IcarusServer-Win64-Shipping.exe \
+RUN --network=none --mount=from=game-body,target=/official-body,readonly set -eu; \
+    mkdir -p /game-runtime /empty-data /runtime-identity /icarus-data/Saved/Config/WindowsServer /icarus-data/Saved/PlayerData/DedicatedServer/Prospects; \
+    case "$BODY_SOURCE" in \
+        steam) cp -a /official-body/server/. /game-runtime/ ;; \
+        archive) \
+            printf '%s  %s\n' "$BODY_SHA256" /official-body/startup-cache.tar.gz | sha256sum --check -; \
+            tar -xzf /official-body/startup-cache.tar.gz -C /game-runtime; \
+            test -n "$STEAM_BUILD_ID"; \
+            test "$(awk -F '"' '$2 == "buildid" { print $4 }' /game-runtime/steamapps/appmanifest_2089300.acf)" = "$STEAM_BUILD_ID" ;; \
+        *) exit 1 ;; \
+    esac; \
+    test -f /game-runtime/Icarus/Binaries/Win64/IcarusServer-Win64-Shipping.exe \
     && test ! -e /game-runtime/Icarus/Saved \
     && rm -rf /game-runtime/steamapps \
     && grep -Eq ' GE-Proton11-6$' /opt/proton/version \
@@ -32,6 +38,7 @@ RUN --network=none --mount=type=bind,from=game-body,source=startup-cache.tar.gz,
 
 FROM scratch AS game
 ARG STEAM_BUILD_ID
+ARG SOURCE_VERSION=steam:public:${STEAM_BUILD_ID}
 COPY --from=chiseled-root / /
 COPY --from=xvfb-source /out/ /
 COPY --link --from=payload /opt/proton/ /opt/proton/
@@ -58,7 +65,7 @@ ENV HOME=/data/steam/home \
     PYTHONDONTWRITEBYTECODE=1 \
     SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 LABEL io.github.hikarin522.game-server-containers.direct-entrypoint="1" \
-      io.github.hikarin522.game-server-containers.source-version="steam:public:${STEAM_BUILD_ID}"
+      io.github.hikarin522.game-server-containers.source-version="$SOURCE_VERSION"
 USER 1000:1000
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/icarus-launch"]

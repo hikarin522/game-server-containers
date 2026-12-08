@@ -9,20 +9,26 @@ COPY tools/ProtonLauncher/*.cs tools/ProtonLauncher/
 RUN dotnet publish tools/ProtonLauncher/ProtonLauncher.csproj --configuration Release \
     --runtime linux-x64 -p:PublishAot=true --no-restore --output /out
 
+FROM scratch AS steam-body
 FROM engine AS payload
+ARG BODY_SOURCE=engine
 ARG STEAM_BUILD_ID=25991518
-RUN test -n "$STEAM_BUILD_ID" \
-    && grep -E '"buildid"[[:space:]]+"[0-9]+"' /data/server/steamapps/appmanifest_4550060.acf \
-        | awk -F '"' '{ print $4 }' > /tmp/alchemy-steam-build \
-    && test "$(cat /tmp/alchemy-steam-build)" = "$STEAM_BUILD_ID" \
-    && grep -Eq ' GE-Proton11-6$' /opt/proton/version \
+USER 0
+RUN --mount=from=steam-body,target=/official-body,readonly set -eu; \
+    case "$BODY_SOURCE" in \
+        steam) server=/official-body/server ;; \
+        engine) server=/data/server; test -n "$STEAM_BUILD_ID"; \
+            test "$(awk -F '"' '$2=="buildid" {print $4}' "$server/steamapps/appmanifest_4550060.acf")" = "$STEAM_BUILD_ID" ;; \
+        *) exit 1 ;; \
+    esac; \
+    grep -Eq ' GE-Proton11-6$' /opt/proton/version \
     && printf '%s  %s\n' ee248ff5c2ee56461cb7b40344fcbb184c0f2bc6e2a458b6bea2571d29840f8e \
         /home/steam/steamcmd/linux64/steamclient.so | sha256sum --check - \
-    && test -f /data/server/AlchemyFactory/Binaries/Win64/AlchemyFactoryServer-Win64-Shipping.exe \
-    && test ! -e /data/server/AlchemyFactory/Saved \
+    && test -f "$server/AlchemyFactory/Binaries/Win64/AlchemyFactoryServer-Win64-Shipping.exe" \
+    && test ! -e "$server/AlchemyFactory/Saved" \
     && mkdir -p /empty-data /runtime-identity /game-runtime/AlchemyFactory/Saved/SaveGames \
-    && cp -a /data/server/AlchemyFactory/Binaries /data/server/AlchemyFactory/Content /game-runtime/AlchemyFactory/ \
-    && cp -a /data/server/Engine /data/server/*.dll /data/server/steam_appid.txt /game-runtime/ \
+    && cp -a "$server/AlchemyFactory/Binaries" "$server/AlchemyFactory/Content" /game-runtime/AlchemyFactory/ \
+    && cp -a "$server/Engine" "$server"/*.dll "$server/steam_appid.txt" /game-runtime/ \
     && chown -R 1000:1000 /game-runtime/AlchemyFactory/Saved \
     && ln -s /opt/alchemy-settings/ServerConfig.ini /game-runtime/ServerConfig.ini \
     && printf 'steam:x:1000:1000:Steam:/data/steam/home:/usr/sbin/nologin\n' > /runtime-identity/passwd \
@@ -31,6 +37,7 @@ RUN test -n "$STEAM_BUILD_ID" \
 
 FROM scratch AS game
 ARG STEAM_BUILD_ID=25991518
+ARG SOURCE_VERSION=steam:public:${STEAM_BUILD_ID}
 COPY --from=chiseled-root / /
 COPY --from=xvfb-source /out/ /
 COPY --link --from=payload /opt/proton/ /opt/proton/
@@ -54,7 +61,7 @@ ENV HOME=/data/steam/home \
     PYTHONDONTWRITEBYTECODE=1 \
     SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 LABEL io.github.hikarin522.game-server-containers.direct-entrypoint="1" \
-      io.github.hikarin522.game-server-containers.source-version="steam:public:${STEAM_BUILD_ID}"
+      io.github.hikarin522.game-server-containers.source-version="$SOURCE_VERSION"
 USER 1000:1000
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/alchemy-launch"]

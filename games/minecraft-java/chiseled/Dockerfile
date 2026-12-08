@@ -1,9 +1,21 @@
+ARG JAVA_IMAGE_ID=java21
+ARG JAVA_PAYLOAD_SOURCE=game-source
+FROM docker.io/itzg/minecraft-server@sha256:04b5ee189f5f2c1992fa557e366cf2e4d09fe2abfbd57d2d1f977d8c038c1b98 AS source-java21
+FROM docker.io/itzg/minecraft-server@sha256:4f855c470f6bea196971e6031311130b23d8976258ad5db7e024d568fbda79f1 AS source-java25
+
+FROM source-${JAVA_IMAGE_ID} AS download
+ARG JAVA_IMAGE_ID
+USER 0
+COPY recipes/minecraft-java.json /tmp/recipe.json
+COPY games/minecraft-java/chiseled/acquire.sh games/minecraft-java/chiseled/download.sh /tmp/
+RUN ["/bin/bash", "/tmp/download.sh"]
+
 FROM scratch AS crossplay
 ADD --checksum=sha256:92205fd804d566c5c1165197fc4fd586abc04b4e35b0270315ef7a57f693f33b https://download.geysermc.org/v2/projects/geyser/versions/2.12.1/builds/1304/downloads/spigot /Geyser-Spigot.jar
 ADD --checksum=sha256:21570aff9ce17d6983928e8552777760e1ede5050026b04c686b0ae112e6fd7e https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/141/downloads/spigot /floodgate-spigot.jar
 ADD --checksum=sha256:24e4876fefe73e08a4c87cd6c457ee0916e62dd69656631caf41e26f909d504b https://github.com/ViaVersion/ViaVersion/releases/download/5.12.2/ViaVersion-5.12.2.jar /ViaVersion.jar
 
-FROM game-source AS engine
+FROM ${JAVA_PAYLOAD_SOURCE} AS engine
 ARG TARGETARCH
 USER 0
 COPY games/minecraft-java/chiseled/prepare-engine.sh /tmp/prepare-engine.sh

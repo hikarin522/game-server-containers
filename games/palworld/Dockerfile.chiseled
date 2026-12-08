@@ -12,6 +12,7 @@ USER 0
 # Saved の所有者はマウント元で 1000:1000 にそろえる。
 RUN --mount=from=official-body,target=/official-body,readonly set -eu; \
     case "$PALWORLD_BODY_SOURCE" in \
+        steam) mkdir -p /palworld; cp -a /official-body/server/Engine /official-body/server/Pal /official-body/server/linux64 /palworld/ ;; \
         wrapper) ;; \
         archive) \
             body=/official-body/startup-cache.tar.gz; \

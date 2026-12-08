@@ -1,5 +1,7 @@
 **
 !Directory.Build.props
+!recipes/
+!recipes/*.json
 !global.json
 !nuget.config
 !tools/

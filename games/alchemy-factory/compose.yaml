@@ -1,0 +1,72 @@
+name: alchemy-factory
+services:
+  steam-body:
+    profiles: [build]
+    platform: linux/amd64
+    build:
+      platforms: [linux/amd64]
+      context: ../../tools/steamcmd
+      args:
+        STEAM_APP_ID: "4550060"
+        GAME_PLATFORM: windows
+        REQUIRED_FILE: AlchemyFactoryServer.exe
+  chiseled-root:
+    profiles: [build]
+    platform: linux/amd64
+    build:
+      platforms: [linux/amd64]
+      context: ../../tools/chisel
+      args:
+        CHISEL_SLICES: >-
+          ca-certificates_data libc6_libs libgcc-s1_libs libstdc++6_libs
+          python3.12_standard libx11-6_libs libxext6_libs libxrandr2_libs
+          libxrender1_libs libxfixes3_libs libxcursor1_libs libxi6_libs
+          libfontconfig1_libs fonts-dejavu-core_fonts libfreetype6_libs libgl1_libs
+          libglx-mesa0_libs libgl1-mesa-dri_libs libvulkan1_libs libasound2t64_libs
+          libpixman-1-0_libs libnettle8t64_libs
+  xvfb-source:
+    profiles: [build]
+    platform: linux/amd64
+    build:
+      platforms: [linux/amd64]
+      context: ../xvfb
+  init-data:
+    image: python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5
+    network_mode: none
+    entrypoint: ["python", "/prepare-data.py"]
+    volumes:
+      - "${DATA_DIRECTORY:-./data}:/data"
+      - ../../tools/prepare-steam-data.py:/prepare-data.py:ro
+      - ../../recipes/alchemy-factory.json:/recipe.json:ro
+    environment:
+      SERVER_PASSWORD: "${SERVER_PASSWORD:-}"
+  server:
+    platform: linux/amd64
+    build:
+      platforms: [linux/amd64]
+      context: ../..
+      dockerfile: games/alchemy-factory/chiseled/Dockerfile
+      additional_contexts:
+        chiseled-root: service:chiseled-root
+        xvfb-source: service:xvfb-source
+        engine: docker-image://docker.io/idarlafish/alchemy-factory-server@sha256:5fd47c50118cfb53b9f374799e35a5af9c89b0b8b5529abf4f59f3e5b9b595a8
+        steam-body: service:steam-body
+      args:
+        BODY_SOURCE: steam
+        STEAM_BUILD_ID: ""
+        SOURCE_VERSION: steam:public
+    depends_on:
+      init-data:
+        condition: service_completed_successfully
+    user: "1000:1000"
+    stop_grace_period: 3m
+    tmpfs:
+      - /tmp:rw,exec,nosuid,nodev,mode=1777
+    volumes:
+      - "${DATA_DIRECTORY:-./data}/saved:/opt/alchemy-server/AlchemyFactory/Saved"
+      - "${DATA_DIRECTORY:-./data}/proton:/data/proton"
+      - "${DATA_DIRECTORY:-./data}/steam:/data/steam"
+      - "${DATA_DIRECTORY:-./data}/settings:/opt/alchemy-settings:ro"
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:9877:9877/udp"
+      - "${BIND_ADDRESS:-127.0.0.1}:9878:9878/udp"
