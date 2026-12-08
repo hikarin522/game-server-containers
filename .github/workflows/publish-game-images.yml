@@ -15,9 +15,6 @@ on:
 
 permissions:
   contents: read
-concurrency:
-  group: publish-game-images
-  cancel-in-progress: false
 env:
   GAME_IMAGE_PACKAGE: ${{ vars.GAME_IMAGE_PACKAGE }}
   GAME_IMAGE_PACKAGE_PREFIX: ${{ vars.GAME_IMAGE_PACKAGE_PREFIX }}
@@ -64,50 +61,9 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.observe.outputs.matrix) }}
     name: ${{ matrix.gameId }} / ${{ matrix.imageId }}
-    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
-    timeout-minutes: 150
     permissions:
       contents: read
       packages: write
-    env:
-      CANDIDATE: ${{ toJSON(matrix) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/private-registry
-        with:
-          token: ${{ github.token }}
-      - id: prepare
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: ./.github/scripts/distribute-image.ps1 -Prepare
-      - if: steps.prepare.outputs.build == 'true'
-        uses: docker/setup-docker-action@3f1ab1ab0e29231562e4db4ca600c1a49653bac6 # v5.7.0
-        with:
-          version: v29.9.3
-          set-host: true
-          daemon-config: '{"features":{"containerd-snapshotter":true}}'
-      - if: steps.prepare.outputs.build == 'true'
-        uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
-        with:
-          version: v5.8.1
-      - name: Build verified game image
-        if: steps.prepare.outputs.build == 'true'
-        shell: pwsh
-        run: |
-          $image = $env:CANDIDATE | ConvertFrom-Json
-          $file = Join-Path $env:RUNNER_TEMP versions.json
-          [IO.File]::WriteAllText($file, (ConvertTo-Json -InputObject @($image.versions) -Depth 8 -Compress))
-          try {
-              ./tools/build-image.ps1 -GameId $image.gameId -ImageId $image.imageId -VersionsFile $file -OutputDirectory "$env:RUNNER_TEMP/build" *> "$env:RUNNER_TEMP/build.log"
-          } catch {
-              throw 'ゲーム本体の取得または固定イメージの検証に失敗しました'
-          }
-      - name: Publish verified digest
-        id: release
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: ./.github/scripts/distribute-image.ps1
+    uses: ./.github/workflows/publish-game-image.yml
+    with:
+      candidate: ${{ toJSON(matrix) }}
