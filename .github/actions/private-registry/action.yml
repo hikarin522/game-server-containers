@@ -1,0 +1,25 @@
+name: Open private image registry
+description: 発行先の非公開設定を照合して Skopeo にログインする。
+inputs:
+  token:
+    description: ジョブに割り当てたパッケージ用トークン
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        if ! command -v skopeo >/dev/null; then
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends skopeo
+        fi
+    - shell: pwsh
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        . ./.github/scripts/registry.ps1
+        $null = Confirm-PrivatePackage
+        $auth = Join-Path $env:RUNNER_TEMP registry-auth.json
+        $env:GH_TOKEN | skopeo login --authfile $auth --username $env:GITHUB_ACTOR --password-stdin ghcr.io
+        if ($LASTEXITCODE) { throw 'レジストリにログインできません' }
+        "REGISTRY_AUTH_FILE=$auth" >> $env:GITHUB_ENV

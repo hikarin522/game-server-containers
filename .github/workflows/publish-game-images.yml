@@ -1,0 +1,136 @@
+name: Publish game images
+on:
+  schedule:
+    - cron: '4,19,34,49 * * * *'
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: 空の初期パッケージだけを作成する
+        type: boolean
+        default: false
+      game:
+        description: 対象のゲーム ID（空欄で全件）
+        required: false
+        type: string
+      image:
+        description: 対象のイメージ ID（空欄で全件）
+        required: false
+        type: string
+
+permissions:
+  contents: read
+concurrency:
+  group: publish-game-images
+  cancel-in-progress: false
+env:
+  GAME_IMAGE_PACKAGE: ${{ vars.GAME_IMAGE_PACKAGE }}
+  OWNER_TYPE: ${{ github.event.repository.owner.type }}
+jobs:
+  seed:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.seed && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && vars.GAME_IMAGE_PACKAGE == 'game-server-builds' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      packages: write
+    steps:
+      - name: Initialize empty private package
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          endpoint="/users/$owner/packages/container/$GAME_IMAGE_PACKAGE"
+          if gh api "$endpoint" > "$RUNNER_TEMP/package.json" 2>"$RUNNER_TEMP/api-error"; then
+            jq -e --arg name "$GAME_IMAGE_PACKAGE" --arg owner "$owner" '.name==$name and .visibility=="private" and (.owner.login|ascii_downcase)==$owner' "$RUNNER_TEMP/package.json" > /dev/null
+          else
+            grep -q 'HTTP 404' "$RUNNER_TEMP/api-error"
+            ref="ghcr.io/$owner/$GAME_IMAGE_PACKAGE:bootstrap"
+            mkdir "$RUNNER_TEMP/empty"
+            printf 'FROM scratch\nLABEL org.opencontainers.image.title="Registry initialization"\n' | docker build --provenance=false --network=none --tag "$ref" --file - "$RUNNER_TEMP/empty"
+            printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+            docker push "$ref"
+          fi
+          gh api "$endpoint" | jq -e --arg name "$GAME_IMAGE_PACKAGE" --arg owner "$owner" '.name==$name and .package_type=="container" and .visibility=="private" and (.owner.login|ascii_downcase)==$owner' > /dev/null
+
+  observe:
+    if: ${{ github.ref == 'refs/heads/main' && !inputs.seed && (github.event_name == 'schedule' || github.actor == github.repository_owner) && vars.GAME_IMAGE_PUBLISH_ENABLED == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      pending: ${{ steps.plan.outputs.pending }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/private-registry
+        with:
+          token: ${{ github.token }}
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Build version probe
+        run: dotnet build tools/UpdateProbe -c Release --nologo
+      - name: Compare upstream versions
+        shell: pwsh
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GAME_FILTER: ${{ inputs.game }}
+          IMAGE_FILTER: ${{ inputs.image }}
+        run: ./.github/scripts/observe-images.ps1
+
+  publish:
+    needs: observe
+    if: ${{ !cancelled() && needs.observe.outputs.pending == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.observe.outputs.matrix) }}
+    name: ${{ matrix.gameId }} / ${{ matrix.imageId }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      packages: write
+    env:
+      CANDIDATE: ${{ toJSON(matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/private-registry
+        with:
+          token: ${{ github.token }}
+      - id: prepare
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./.github/scripts/publish-image.ps1 -Prepare
+      - if: steps.prepare.outputs.build == 'true'
+        uses: docker/setup-docker-action@3f1ab1ab0e29231562e4db4ca600c1a49653bac6 # v5.7.0
+        with:
+          version: v29.9.3
+          set-host: true
+          daemon-config: '{"features":{"containerd-snapshotter":true}}'
+      - name: Build verified game image
+        if: steps.prepare.outputs.build == 'true'
+        shell: pwsh
+        run: |
+          $image = $env:CANDIDATE | ConvertFrom-Json
+          $file = Join-Path $env:RUNNER_TEMP versions.json
+          [IO.File]::WriteAllText($file, (ConvertTo-Json -InputObject @($image.versions) -Depth 8 -Compress))
+          try {
+              ./tools/build-image.ps1 -GameId $image.gameId -ImageId $image.imageId -VersionsFile $file -OutputDirectory "$env:RUNNER_TEMP/build" *> "$env:RUNNER_TEMP/build.log"
+          } catch {
+              throw 'ゲーム本体の取得または固定イメージの検証に失敗しました'
+          }
+      - name: Publish verified digest
+        id: release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./.github/scripts/publish-image.ps1

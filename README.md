@@ -73,6 +73,10 @@ ICARUS と Alchemy Factory はイメージ内の `/opt/proton-launcher/launcher.
 
 `docker run IMAGE ARG...` として引数を渡すと、その引数列をそのままゲームに渡します。コンテナの停止時には Wine にセッションの終了を要求し、ゲームと Wine の両方が終了するまで待ちます。
 
+## 更新の確認
+
+GitHub Actions は15分ごとに配布元の版とビルド入力を照合します。発行を有効にした環境では、変更したゲームのイメージを事前に用意した非公開パッケージに保存します。手元での起動は各ゲームの Compose を使います。
+
 ## ライセンス
 
 自作コードとレシピは MPL-2.0 です。ゲーム本体と第三者コンポーネントには各配布元の利用条件が適用されます。[LICENSE](LICENSE) · [第三者の著作権表示](THIRD-PARTY-NOTICES.txt)
