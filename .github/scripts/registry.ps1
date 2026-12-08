@@ -47,12 +47,12 @@ function Get-ManifestDigest([string]$Reference) {
     return [string]$result
 }
 
-function Get-ReleaseFingerprint($Image) {
+function Get-ReleaseFingerprint($Image, [string]$Revision = 'HEAD') {
     $paths = @("games/$($Image.gameId)", 'games/xvfb', 'tools', 'global.json',
         'Directory.Build.props', 'Directory.Packages.props', 'nuget.config', '.dockerignore', 'THIRD-PARTY-NOTICES.txt',
         '.github/scripts/registry.ps1', '.github/scripts/publish-image.ps1')
     if ($Image.imageId -ceq 'ge-proton') { $paths += 'games/proton' }
-    $tree = git ls-tree -r HEAD -- @paths | Where-Object { $_ -cnotmatch '\ttools/tests/' }
+    $tree = git ls-tree -r $Revision -- @paths | Where-Object { $_ -cnotmatch '\ttools/tests/' }
     if ($LASTEXITCODE -or -not $tree) { throw 'ビルド入力を確認できません' }
     $versions = @($Image.versions | Sort-Object variantId | Select-Object variantId,sourceVersion,gameVersion,steamBuildId,buildId)
     $text = ($tree -join "`n") + "`n" + (ConvertTo-Json -InputObject $versions -Compress)

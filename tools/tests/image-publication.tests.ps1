@@ -72,3 +72,37 @@ if (!$refused) { throw 'レシピがないゲームを受理しました' }
 if (!(Test-PublicationNeeded 'digest' 'digest' '' $true)) { throw '既定タグの欠落を見逃しました' }
 if (Test-PublicationNeeded 'digest' 'digest' 'another' $false) { throw '別 variant に既定タグを更新させました' }
 if (Test-PublicationNeeded 'digest' 'digest' 'digest' $true) { throw '同じ既定タグを重複発行しました' }
+
+# 最新タグ用ジョブと発行ジョブの双方が使う、main の変更判定を確認する。
+& {
+    function git {
+        $global:LASTEXITCODE = 0
+        if ($args[0] -ceq 'fetch') { return }
+        if ($args[0] -cne 'ls-tree' -or $args[2] -cnotin @('HEAD','FETCH_HEAD')) { throw "想定外の Git 操作: $args" }
+        "game-input"
+        if ($args -ccontains 'games/proton') {
+            if ($args[2] -ceq 'FETCH_HEAD') { "new-proton" } else { "old-proton" }
+        }
+    }
+    $savedCandidate = $env:CANDIDATE
+    $savedOutput = $env:GITHUB_OUTPUT
+    $output = [IO.Path]::GetTempFileName()
+    try {
+        $env:GITHUB_OUTPUT = $output
+        foreach ($case in @(
+            @{ gameId='icarus'; imageId='ge-proton'; expected='current=false' },
+            @{ gameId='satisfactory'; imageId='latest'; expected='current=true' }
+        )) {
+            $candidate = @{ gameId=$case.gameId; imageId=$case.imageId; versions=@([pscustomobject]@{ variantId=''; sourceVersion='steam:public:123' }) }
+            $candidate.fingerprint = Get-ReleaseFingerprint $candidate
+            $env:CANDIDATE = $candidate | ConvertTo-Json -Depth 5
+            [IO.File]::WriteAllText($output, '')
+            & "$PSScriptRoot/../../.github/scripts/current-candidate.ps1" -InputsOnly
+            if ((Get-Content -LiteralPath $output) -cne $case.expected) { throw "共有 Proton の変更判定が不正: $($case.gameId)" }
+        }
+    } finally {
+        $env:CANDIDATE = $savedCandidate
+        $env:GITHUB_OUTPUT = $savedOutput
+        [IO.File]::Delete($output)
+    }
+}
