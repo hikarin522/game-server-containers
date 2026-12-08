@@ -94,7 +94,9 @@ try {
     & (Join-Path $PSScriptRoot 'acquire-image-body.ps1') @acquisition | Out-Host
     $name = if ($variant) { "startup-cache-$imageId-$variant.json" } else { "startup-cache-$imageId.json" }
     $artifact = Get-Content -LiteralPath (Join-Path $artifactDirectory $name) -Raw | ConvertFrom-Json -AsHashtable
-    if ($artifact.acquisitionImageId -cne $acquisitionId) { throw "本体取得用のイメージ ID が一致しない: $identity" }
+    if ($artifact.acquisitionImageId -cne $acquisitionId -or $artifact.acquisitionRecipeSha256 -cne $Image.startupCache.acquisitionRecipeSha256) {
+      throw "本体取得用のイメージ ID またはレシピが一致しない: $identity"
+    }
     if (($artifact.variantId ?? '') -cne $variant -or -not $artifact.sourceVersion -or
         ($verifyObservedVersions -and $artifact.sourceVersion -cne $observed.sourceVersion) -or
         $artifact.sha256 -cnotmatch '^[a-f0-9]{64}\z') {

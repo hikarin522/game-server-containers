@@ -55,9 +55,9 @@ function Get-ReleaseInputPaths($Image) {
     return $paths
 }
 
-function Get-ReleaseFingerprint($Image) {
+function Get-ReleaseFingerprint($Image, [string]$Revision = 'HEAD') {
     $paths = @(Get-ReleaseInputPaths $Image)
-    $tree = git ls-tree -r HEAD -- @paths | Where-Object { $_ -cnotmatch '\ttools/tests/' }
+    $tree = git ls-tree -r $Revision -- @paths | Where-Object { $_ -cnotmatch '\ttools/tests/' }
     if ($LASTEXITCODE -or -not $tree) { throw 'ビルド入力を確認できません' }
     $versions = @($Image.versions | Sort-Object variantId | Select-Object variantId,sourceVersion,gameVersion,steamBuildId,buildId)
     $text = ($tree -join "`n") + "`n" + (ConvertTo-Json -InputObject $versions -Compress)
@@ -66,6 +66,7 @@ function Get-ReleaseFingerprint($Image) {
 
 function Confirm-AcquisitionImage($Artifact) {
     if ($Artifact.acquisitionImageId -cnotmatch '^sha256:[a-f0-9]{64}\z' -or
+        $Artifact.acquisitionRecipeSha256 -cnotmatch '^[a-f0-9]{64}\z' -or
         ($Artifact.steamAppId -and $Artifact.imageDigest -cne $Artifact.acquisitionImageId)) {
         throw '本体の取得に使ったイメージ ID を確認できません'
     }

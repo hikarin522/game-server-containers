@@ -88,6 +88,7 @@ $manifest = [ordered]@{
     requestedVersion = $requestedVersion; gameVersion = [string]$info.gameVersion
     steamAppId = [string]$recipe.steamAppId; steamBuildId = [string]$info.steamBuildId
     acquisitionImageId = $AcquisitionImageId
+    acquisitionRecipeSha256 = $recipe.acquisitionRecipeSha256
     imageDigest = if ($recipe.kind -ceq 'steam') { $AcquisitionImageId } else { ($Image.source -split '@', 2)[1] }
     sha256 = $sha; requiredFile = $info.requiredFile ?? $recipe.requiredFile
     downloadUser = '0:0'; entryCount = $info.entryCount; unpackedBytes = $info.unpackedBytes

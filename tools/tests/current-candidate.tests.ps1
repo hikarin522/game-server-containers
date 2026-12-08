@@ -4,6 +4,7 @@ $repo = (Resolve-Path "$PSScriptRoot/../..").Path
 $gitBin = (Get-Command git -CommandType Application | Select-Object -First 1).Source
 function git {
     if ($args[0] -in @('fetch','diff')) { $global:LASTEXITCODE = 0; return }
+    if ($args[0] -eq 'ls-tree' -and $args[2] -eq 'FETCH_HEAD') { $args[2] = 'HEAD' }
     & $gitBin -C $repo @args
 }
 $temp = [IO.Directory]::CreateTempSubdirectory('candidate-version-')

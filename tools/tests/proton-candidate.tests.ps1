@@ -7,6 +7,7 @@ try {
     $scripts = [IO.Directory]::CreateDirectory((Join-Path $root 'tools')).FullName
     Copy-Item -LiteralPath (Join-Path $tools 'build-fixed-game-image-candidate.ps1') -Destination $scripts
     Copy-Item -LiteralPath (Join-Path $tools 'get-image-recipes.ps1') -Destination $scripts
+    Copy-Item -LiteralPath (Join-Path $tools 'steamcmd') -Destination $scripts -Recurse
     foreach ($game in 'alchemy-factory','icarus') {
         $dir = [IO.Directory]::CreateDirectory((Join-Path $root "games/$game")).FullName
         $compose = [IO.File]::ReadAllText((Join-Path $tools "../games/$game/compose.yaml")).Replace("`r`n","`n")
@@ -45,7 +46,8 @@ if ($AcquisitionImageId -cne $acquisitionDigest) { throw '取得にビルド済�
 [void][IO.Directory]::CreateDirectory($OutputDirectory)
 $artifact = @{ gameId=$Image.gameId; imageId='ge-proton'; arch='x86_64'; variantId=''
   steamBuildId='123'; steamAppId=$Image.startupCache.steamAppId; sourceVersion='steam:public:123'
-  imageDigest=$AcquisitionImageId; acquisitionImageId=$AcquisitionImageId; sha256='a'*64 }
+  imageDigest=$AcquisitionImageId; acquisitionImageId=$AcquisitionImageId; sha256='a'*64
+  acquisitionRecipeSha256=$Image.startupCache.acquisitionRecipeSha256 }
 [IO.File]::WriteAllText((Join-Path $OutputDirectory 'startup-cache-ge-proton.json'),($artifact | ConvertTo-Json))
 [IO.File]::WriteAllText((Join-Path $OutputDirectory 'startup-cache.tar.gz'),'fixture')
 '@
