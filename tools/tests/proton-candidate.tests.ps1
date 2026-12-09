@@ -16,7 +16,7 @@ try {
         if ($game -ceq 'icarus') {
             # サービス名・context・Dockerfile・引数の変更が公開ビルドにも反映される。
             $compose = $compose.Replace("`n  proton-source:", "`n  renamed-runtime:").Replace('service:proton-source', 'service:renamed-runtime')
-            $compose = $compose.Replace('context: ../proton', "context: ../moved`n      dockerfile: ../shared/Runtime.Dockerfile`n      args:`n        CHECK_INPUT: from-compose")
+            $compose = $compose.Replace('context: ../../shared/wine', "context: ../../shared/moved`n      dockerfile: ../Runtime.Dockerfile`n      args:`n        CHECK_INPUT: from-compose")
         }
         [IO.File]::WriteAllText((Join-Path $dir 'compose.yaml'), $compose)
     }
@@ -26,7 +26,7 @@ try {
     $icarusCompose = [IO.File]::ReadAllText($icarusFile)
     foreach ($invalid in @(
         @{ original='platforms: [linux/amd64]'; replacement='platforms: [linux/amd64, linux/arm64]'; error='*build.platforms*' }
-        @{ original='context: ../moved'; replacement='context: ../../../outside'; error='*リポジトリの外*' }
+        @{ original='context: ../../shared/moved'; replacement='context: ../../../outside'; error='*リポジトリの外*' }
     )) {
         [IO.File]::WriteAllText($icarusFile, $icarusCompose.Replace($invalid.original, $invalid.replacement))
         $failure = $null
@@ -76,7 +76,7 @@ if ($Architecture -cne 'amd64' -or -not $Slices) { throw 'rootfs の構成が違
                 if ($config.tags.Count -ne 1 -or ($config.platforms -join ',') -cne 'linux/amd64' -or
                     ($config.output.type -join ',') -cne 'docker') { throw '補助イメージの出力先または CPU が違う' }
                 if ($target.Key -ceq 'renamed-runtime' -and ($config.args.CHECK_INPUT -cne 'from-compose' -or
-                    $config.context.Replace('\','/') -cne '../moved' -or $config.dockerfile.Replace('\','/') -cne '../shared/Runtime.Dockerfile')) {
+                    $config.context.Replace('\','/') -cne '../../shared/moved' -or $config.dockerfile.Replace('\','/') -cne '../Runtime.Dockerfile')) {
                     throw '変更した Compose の build 設定が使われていない'
                 }
                 $builtTags[$config.tags[0]] = $target.Key
@@ -99,7 +99,7 @@ if ($Architecture -cne 'amd64' -or -not $Slices) { throw 'rootfs の構成が違
     foreach ($image in $images) {
         $launcher = $image.startupCache.fixedImageBuild.protonLauncher
         $helperPaths = $image.startupCache.fixedImageBuild.helperInputPaths
-        if ($launcher -ceq 'icarus' -and ($helperPaths -join ',') -cne 'games/moved,games/shared/Runtime.Dockerfile,games/xvfb') {
+        if ($launcher -ceq 'icarus' -and ($helperPaths -join ',') -cne 'shared/moved,shared/Runtime.Dockerfile,shared/xvfb') {
             throw '移動した context と外部 Dockerfile が公開ビルドの入力に含まれていない'
         }
         $collision = $false

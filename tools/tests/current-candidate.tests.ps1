@@ -19,7 +19,7 @@ param($GameId,$ImageId,$OutputPath,$UserAgent)
     ConvertTo-Json -Depth 7 | Set-Content -LiteralPath $OutputPath
 '@)
     $candidate = [pscustomobject]@{
-        gameId='icarus'; imageId='ge-proton'; helperInputPaths=@('games/proton','games/xvfb')
+        gameId='icarus'; imageId='ge-proton'; helperInputPaths=@('shared/wine','shared/xvfb')
         versions=@([pscustomobject]@{variantId='';sourceVersion='steam:public:42'})
     }
     $candidate | Add-Member fingerprint (Get-ReleaseFingerprint $candidate)

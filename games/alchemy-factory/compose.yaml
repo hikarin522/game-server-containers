@@ -29,13 +29,13 @@ services:
     platform: linux/amd64
     build:
       platforms: [linux/amd64]
-      context: ../proton
+      context: ../../shared/wine
   xvfb-source:
     profiles: [build]
     platform: linux/amd64
     build:
       platforms: [linux/amd64]
-      context: ../xvfb
+      context: ../../shared/xvfb
   init-data:
     image: python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5
     network_mode: none

@@ -37,14 +37,7 @@ jobs:
       - uses: ./.github/actions/private-registry
         with:
           token: ${{ github.token }}
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
-      - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
-        with:
-          version: v5.8.1
-      - name: Build version probe
-        run: dotnet build tools/UpdateProbe -c Release --nologo
+      - uses: ./.github/actions/setup-image-probe
       - name: Compare upstream versions
         shell: pwsh
         id: plan
