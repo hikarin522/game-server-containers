@@ -45,7 +45,7 @@ COPY --link --from=proton-source /opt/wine-stable/ /opt/wine-stable/
 COPY --from=proton-source /usr/share/doc/wine-stable/ /usr/share/doc/wine-stable/
 COPY --from=proton-source /usr/share/doc/wine-stable-amd64/ /usr/share/doc/wine-stable-amd64/
 COPY --link --from=payload /game-runtime/ /opt/alchemy-server/
-COPY games/alchemy-factory/chiseled/ServerConfig.ini /opt/alchemy-settings/ServerConfig.ini
+COPY games/alchemy-factory/ServerConfig.ini /opt/alchemy-settings/ServerConfig.ini
 COPY --link --from=proton-source /opt/steam-client/steamclient.so /opt/steam-client/steamclient.so
 COPY --from=payload --chown=1000:1000 /empty-data/ /data/
 COPY --from=payload /runtime-identity/ /etc/
@@ -53,7 +53,7 @@ COPY --from=proton-source /usr/bin/tini-static /usr/bin/tini
 COPY --from=proton-source /usr/share/doc/tini/ /usr/share/doc/tini/
 COPY THIRD-PARTY-NOTICES.txt /usr/share/doc/proton-launcher/THIRD-PARTY-NOTICES.txt
 COPY --from=launcher /out/ProtonLauncher /usr/local/bin/alchemy-launch
-COPY games/alchemy-factory/chiseled/launcher.json /opt/proton-launcher/launcher.json
+COPY games/alchemy-factory/launcher.json /opt/proton-launcher/launcher.json
 WORKDIR /opt/alchemy-server
 # 専用サーバーはネイティブの Windows 実行ファイル。初回の Mono / Gecko インストール画面を開かない。
 ENV WINEDLLOVERRIDES="mscoree,mshtml=" \

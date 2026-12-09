@@ -35,7 +35,7 @@ services:
     build:
       platforms: [linux/amd64]
       context: ../..
-      dockerfile: games/valheim/chiseled/Dockerfile
+      dockerfile: games/valheim/Dockerfile
       additional_contexts:
         chiseled-root: service:chiseled-root
         official-body: service:steam-body

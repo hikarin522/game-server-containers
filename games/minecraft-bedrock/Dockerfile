@@ -7,7 +7,7 @@ ARG BEDROCK_DOWNLOAD_TYPE
 ARG GAME_DOWNLOAD_URL_PATTERN
 ARG BEDROCK_DATA_ROOTS
 USER 0
-COPY games/minecraft-bedrock/chiseled/acquire.sh games/minecraft-bedrock/chiseled/download.sh /tmp/
+COPY games/minecraft-bedrock/acquire.sh games/minecraft-bedrock/download.sh /tmp/
 RUN ["/bin/bash", "/tmp/download.sh"]
 
 FROM scratch AS download

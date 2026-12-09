@@ -42,14 +42,14 @@ $requestedVersion = $Image.requestedVersion
 $downloadEnvironment = @()
 switch ($recipe.kind) {
     'installer' {
-        $downloadScript = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../games/minecraft-java/chiseled/acquire.sh') -Raw
+        $downloadScript = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../games/minecraft-java/acquire.sh') -Raw
         $downloadArguments = @(Get-InstallerArguments $recipe $requestedVersion $VariantId $ObservedVersion)
         $downloadEnvironment = @('--env', "JAVA_MOJANG_METADATA_URL=$($recipe.updateProbes.vanilla.metadataUrl)",
             '--env', "JAVA_PAPER_METADATA_URL=$($recipe.updateProbes.paper.metadataUrl)",
             '--env', "JAVA_PAPER_CHANNEL=$($recipe.updateProbes.paper.channel)")
     }
     'official-zip' {
-        $downloadScript = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../games/minecraft-bedrock/chiseled/acquire.sh') -Raw
+        $downloadScript = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../games/minecraft-bedrock/acquire.sh') -Raw
         $downloadArguments = @($recipe.downloadMetadataUrl, $recipe.downloadType) +
             @($recipe.allowedDataRoots | ForEach-Object { $_.TrimEnd('/') })
         $downloadEnvironment = @('--env', "GAME_DOWNLOAD_URL_PATTERN=$($recipe.downloadUrlPattern)")

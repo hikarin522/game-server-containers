@@ -38,7 +38,7 @@ services:
     build:
       platforms: [linux/amd64]
       context: ../..
-      dockerfile: games/palworld/chiseled/Dockerfile
+      dockerfile: games/palworld/Dockerfile
       additional_contexts:
         chiseled-root: service:chiseled-root
         official-body: service:steam-body

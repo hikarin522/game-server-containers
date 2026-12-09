@@ -61,7 +61,7 @@ services:
     build:
       platforms: [linux/amd64]
       context: ../..
-      dockerfile: games/alchemy-factory/chiseled/Dockerfile
+      dockerfile: games/alchemy-factory/Dockerfile
       additional_contexts:
         chiseled-root: service:chiseled-root
         xvfb-source: service:xvfb-source
