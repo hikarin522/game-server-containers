@@ -1,0 +1,21 @@
+{
+  "images": [
+    {
+      "imageId": "stable",
+      "requestedVersion": "LATEST"
+    }
+  ],
+  "startupCache": {
+    "fixedImageBuild": {
+      "arguments": {
+        "BEDROCK_ARTIFACT_SHA256": "artifact.sha256",
+        "BEDROCK_VERSION": "artifact.gameVersion"
+      },
+      "contexts": {
+        "engine": "artifact"
+      }
+    },
+    "kind": "official-zip",
+    "requiredFile": "bedrock_server-{version}"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "images": [
+    {
+      "imageId": "stable",
+      "requestedVersion": ""
+    }
+  ],
+  "startupCache": {
+    "fixedImageBuild": {
+      "arguments": {
+        "VALHEIM_BODY_SHA256": "artifact.sha256",
+        "VALHEIM_BODY_SOURCE": "archive",
+        "VALHEIM_STEAM_BUILD_ID": "artifact.steamBuildId"
+      },
+      "contexts": {
+        "official-body": "artifact"
+      }
+    },
+    "kind": "steam"
+  }
+}

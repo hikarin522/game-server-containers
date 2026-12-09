@@ -1,5 +1,6 @@
 function Get-GamePackageName([string]$GameId, [string]$Prefix, [string]$SharedPackage) {
     if ($GameId -cnotmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$' -or
+        !(Test-Path -LiteralPath "tools/release/$GameId.json" -PathType Leaf) -or
         !(Test-Path -LiteralPath "games/$GameId/compose.yaml" -PathType Leaf)) {
         throw 'ゲームの配布先を特定できません'
     }

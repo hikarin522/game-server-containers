@@ -4,7 +4,7 @@ Docker Compose で起動する手順はリポジトリの README を参照して
 
 ## 配布元の版を照合するビルド
 
-ゲーム別の定義は `games/<ゲーム名>/compose.yaml` にあります。版の照合と発行に固有の設定は `x-release` に記述し、Dockerfile の場所と共通のビルド引数は同じファイルのビルド設定を参照します。
+版の照合と発行に固有の設定は `tools/release/<ゲームID>.json` にあります。Dockerfile の場所と共通のビルド引数は `games/<ゲームID>/compose.yaml` のサービス定義を参照します。
 
 配布元で観測した版と取得した本体を照合し、`release-build.json` を出力します。PowerShell 7.5 以降、.NET SDK 11.0.100 以降、Docker API 1.49 以降（Linux コンテナ、containerd image store）と Docker Compose が必要です。リポジトリのルートで、未作成のディレクトリを出力先に指定します。
 
@@ -12,7 +12,7 @@ Docker Compose で起動する手順はリポジトリの README を参照して
 ./tools/build-image.ps1 -GameId satisfactory -OutputDirectory ./artifacts/satisfactory-build
 ```
 
-このコマンドは `probe-versions.ps1` で配布元の版を調べ、`build-fixed-game-image-candidate.ps1` で取得した本体を照合してイメージを作ります。Takibi も同じ候補ビルドを呼び出します。
+このコマンドは `probe-versions.ps1` で配布元の版を調べ、`build-fixed-game-image-candidate.ps1` で取得した本体を照合してイメージを作ります。レシピ、候補イメージのビルド、発行はこのリポジトリで管理します。Takibi は発行済みのイメージを digest と取得証跡で照合し、サービス用にビルドして配備します。
 
 Steam 配布の Satisfactory、Palworld、Valheim、Alchemy Factory、ICARUS は、版の照合・公開用の本体取得・Compose ビルドで [共通の SteamCMD](steamcmd/Dockerfile) を使います。各タイトルの `steam-body` が Steam App ID、対象 OS、必須ファイルを指定します。公開ビルドではダウンロード後に Steam のマニフェストの App ID と build ID を照合し、本体アーカイブの SHA-256 を確認します。Alchemy Factory と ICARUS の WineHQ Wine 11.0 と Xvfb は、公開用ビルドでも各ゲームの `compose.yaml` が参照するサービスをビルドします。互換性のため、公開イメージ ID `ge-proton` と既存の Wine prefix の保存先は維持します。構築元やビルド引数の変更は、その Compose サービスに反映してください。
 

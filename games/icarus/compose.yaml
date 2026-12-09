@@ -82,19 +82,3 @@ services:
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:17777:17777/udp"
       - "${BIND_ADDRESS:-127.0.0.1}:27015:27015/udp"
-
-# 上流の版を照合して公開イメージを作る開発用設定。
-x-release:
-  images:
-    - imageId: ge-proton
-      requestedVersion: ''
-  startupCache:
-    fixedImageBuild:
-      protonLauncher: icarus
-      target: game
-      contexts:
-        game-body: artifact
-      arguments:
-        STEAM_BUILD_ID: artifact.steamBuildId
-        BODY_SHA256: artifact.sha256
-    kind: steam

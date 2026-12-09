@@ -57,7 +57,11 @@ function Get-ReleaseInputPaths($Image) {
 
 function Get-ReleaseFingerprint($Image, [string]$Revision = 'HEAD') {
     $paths = @(Get-ReleaseInputPaths $Image)
-    $tree = git ls-tree -r $Revision -- @paths | Where-Object { $_ -cnotmatch '\ttools/tests/' }
+    $releasePath = "tools/release/$($Image.gameId).json"
+    $tree = git ls-tree -r $Revision -- @paths | Where-Object {
+        $path = ($_ -csplit "`t", 2)[-1]
+        $path -cnotlike 'tools/tests/*' -and ($path -cnotlike 'tools/release/*' -or $path -ceq $releasePath)
+    }
     if ($LASTEXITCODE -or -not $tree) { throw 'ビルド入力を確認できません' }
     $versions = @($Image.versions | Sort-Object variantId | Select-Object variantId,sourceVersion,gameVersion,steamBuildId,buildId)
     $text = ($tree -join "`n") + "`n" + (ConvertTo-Json -InputObject $versions -Compress)

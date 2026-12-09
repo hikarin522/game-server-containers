@@ -1,0 +1,29 @@
+{
+  "defaultImageId": "java25",
+  "images": [
+    {
+      "imageId": "java25"
+    },
+    {
+      "imageId": "java21"
+    }
+  ],
+  "platform": "linux/arm64",
+  "startupCache": {
+    "allowedDataRoots": [
+      "*.jar",
+      ".vanilla-manifest.json",
+      ".papermc-manifest.json"
+    ],
+    "fixedImageBuild": {
+      "buildWrapper": true
+    },
+    "kind": "installer",
+    "requiredFile": "*.jar",
+    "versionMetadataFiles": [
+      ".vanilla-manifest.json",
+      ".papermc-manifest.json"
+    ],
+    "versionMetadataProperty": "minecraftVersion"
+  }
+}

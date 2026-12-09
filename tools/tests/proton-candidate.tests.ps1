@@ -5,14 +5,16 @@ $dockerCli = (Get-Command docker -CommandType Application | Select-Object -First
 $root = [IO.Directory]::CreateTempSubdirectory('proton-builder-test-')
 try {
     $scripts = [IO.Directory]::CreateDirectory((Join-Path $root 'tools')).FullName
+    $releaseDirectory = [IO.Directory]::CreateDirectory((Join-Path $scripts 'release')).FullName
     Copy-Item -LiteralPath (Join-Path $tools 'build-fixed-game-image-candidate.ps1') -Destination $scripts
     Copy-Item -LiteralPath (Join-Path $tools 'get-image-recipes.ps1') -Destination $scripts
     Copy-Item -LiteralPath (Join-Path $tools 'steamcmd') -Destination $scripts -Recurse
     foreach ($game in 'alchemy-factory','icarus') {
+        Copy-Item -LiteralPath (Join-Path $tools "release/$game.json") -Destination $releaseDirectory
         $dir = [IO.Directory]::CreateDirectory((Join-Path $root "games/$game")).FullName
         $compose = [IO.File]::ReadAllText((Join-Path $tools "../games/$game/compose.yaml")).Replace("`r`n","`n")
         if ($game -ceq 'icarus') {
-            # サービス名・context・Dockerfile・引数の変更が release にも反映される。
+            # サービス名・context・Dockerfile・引数の変更が公開ビルドにも反映される。
             $compose = $compose.Replace("`n  proton-source:", "`n  renamed-runtime:").Replace('service:proton-source', 'service:renamed-runtime')
             $compose = $compose.Replace('context: ../proton', "context: ../moved`n      dockerfile: ../shared/Runtime.Dockerfile`n      args:`n        CHECK_INPUT: from-compose")
         }

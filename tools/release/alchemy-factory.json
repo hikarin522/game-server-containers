@@ -1,0 +1,22 @@
+{
+  "images": [
+    {
+      "imageId": "ge-proton",
+      "requestedVersion": ""
+    }
+  ],
+  "startupCache": {
+    "fixedImageBuild": {
+      "arguments": {
+        "BODY_SHA256": "artifact.sha256",
+        "STEAM_BUILD_ID": "artifact.steamBuildId"
+      },
+      "contexts": {
+        "steam-body": "artifact"
+      },
+      "protonLauncher": "alchemy",
+      "target": "game"
+    },
+    "kind": "steam"
+  }
+}
