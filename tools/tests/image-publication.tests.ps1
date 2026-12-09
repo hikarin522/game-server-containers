@@ -83,9 +83,13 @@ if (Test-PublicationNeeded 'digest' 'digest' 'digest' $true) { throw '同じ既�
         if ($args[0] -ceq 'fetch') { return }
         if ($args[0] -cne 'ls-tree' -or $args[2] -cnotin @('HEAD','FETCH_HEAD')) { throw "想定外の Git 操作: $args" }
         "100644 blob game-input`t$($args[4])/compose.yaml"
-        if ($args -ccontains 'games/proton') {
-            $protonBlob = if ($changedInput -ceq 'proton' -and $args[2] -ceq 'FETCH_HEAD') { 'new-proton' } else { 'old-proton' }
-            "100644 blob $protonBlob`tgames/proton/Dockerfile"
+        if ($args -ccontains 'shared/wine') {
+            $wineBlob = if ($changedInput -ceq 'wine' -and $args[2] -ceq 'FETCH_HEAD') { 'new-wine' } else { 'old-wine' }
+            "100644 blob $wineBlob`tshared/wine/Dockerfile"
+        }
+        if ($args -ccontains 'shared/xvfb') {
+            $xvfbBlob = if ($changedInput -ceq 'xvfb' -and $args[2] -ceq 'FETCH_HEAD') { 'new-xvfb' } else { 'old-xvfb' }
+            "100644 blob $xvfbBlob`tshared/xvfb/xvfb-exec-xkbcomp.patch"
         }
         if ($args -ccontains 'tools') {
             foreach ($game in 'icarus','satisfactory') {
@@ -111,9 +115,9 @@ if (Test-PublicationNeeded 'digest' 'digest' 'digest' $true) { throw '同じ既�
             try { Get-GamePackageName 'local-game' 'distributed' '' | Out-Null } catch { $refused = $true }
             if (!$refused) { throw 'Compose だけがあるゲームを公開対象として受理しました' }
         } finally { Pop-Location }
-        foreach ($changedInput in 'proton','icarus','satisfactory','removed-icarus') {
+        foreach ($changedInput in 'wine','xvfb','icarus','satisfactory','removed-icarus') {
             foreach ($case in @(
-                @{ gameId='icarus'; imageId='ge-proton'; helperInputPaths=@('games/proton','games/xvfb'); inputs=@('proton','icarus','removed-icarus') },
+                @{ gameId='icarus'; imageId='ge-proton'; helperInputPaths=@('shared/wine','shared/xvfb'); inputs=@('wine','xvfb','icarus','removed-icarus') },
                 @{ gameId='satisfactory'; imageId='latest'; helperInputPaths=@(); inputs=@('satisfactory') }
             )) {
                 $candidate = @{ gameId=$case.gameId; imageId=$case.imageId; versions=@([pscustomobject]@{ variantId=''; sourceVersion='steam:public:123' }) }
@@ -133,7 +137,7 @@ param($GameId,$ImageId,$OutputPath,$UserAgent)
 $observation = @{ gameId=$GameId; imageId=$ImageId; arch='x86_64'; versions=@(@{ variantId=''; sourceVersion=$probeVersion }) }
 [IO.File]::WriteAllText($OutputPath, (@{ observed=@($observation) } | ConvertTo-Json -Depth 5))
 '@)
-        $candidate = @{ gameId='icarus'; imageId='ge-proton'; arch='x86_64'; helperInputPaths=@('games/proton','games/xvfb')
+        $candidate = @{ gameId='icarus'; imageId='ge-proton'; arch='x86_64'; helperInputPaths=@('shared/wine','shared/xvfb')
             versions=@([pscustomobject]@{ variantId=''; sourceVersion='steam:public:123' }) }
         $candidate.fingerprint = Get-ReleaseFingerprint $candidate
         $env:CANDIDATE = $candidate | ConvertTo-Json -Depth 5
