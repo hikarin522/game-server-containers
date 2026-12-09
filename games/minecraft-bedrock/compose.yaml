@@ -3,7 +3,7 @@ services:
     platform: linux/amd64
     build:
       context: ../..
-      dockerfile: games/minecraft-bedrock/chiseled/Dockerfile
+      dockerfile: games/minecraft-bedrock/Dockerfile
       target: game
       provenance: false
       args:

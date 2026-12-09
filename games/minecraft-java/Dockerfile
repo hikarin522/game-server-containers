@@ -17,7 +17,7 @@ ARG JAVA_PAPER_PROJECT_URL
 ARG JAVA_PAPER_METADATA_URL
 ARG JAVA_PAPER_CHANNEL
 USER 0
-COPY games/minecraft-java/chiseled/acquire.sh games/minecraft-java/chiseled/resolve-version.sh games/minecraft-java/chiseled/download.sh /tmp/
+COPY games/minecraft-java/acquire.sh games/minecraft-java/resolve-version.sh games/minecraft-java/download.sh /tmp/
 RUN ["/bin/bash", "/tmp/download.sh"]
 
 FROM scratch AS crossplay
@@ -28,11 +28,11 @@ ADD --checksum=sha256:24e4876fefe73e08a4c87cd6c457ee0916e62dd69656631caf41e26f90
 FROM ${JAVA_PAYLOAD_SOURCE} AS engine
 ARG TARGETARCH
 USER 0
-COPY games/minecraft-java/chiseled/prepare-engine.sh /tmp/prepare-engine.sh
+COPY games/minecraft-java/prepare-engine.sh /tmp/prepare-engine.sh
 RUN --network=none --mount=from=crossplay,source=/,target=/tmp/crossplay-jars,readonly ["/bin/sh", "/tmp/prepare-engine.sh"]
 
 FROM engine AS vanilla-bundle
-COPY games/minecraft-java/chiseled/prepare-vanilla.sh /tmp/prepare-vanilla.sh
+COPY games/minecraft-java/prepare-vanilla.sh /tmp/prepare-vanilla.sh
 RUN --network=none ["/bin/sh", "/tmp/prepare-vanilla.sh"]
 
 FROM scratch AS base

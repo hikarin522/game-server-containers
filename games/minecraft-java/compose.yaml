@@ -3,7 +3,7 @@ services:
     platform: ${JAVA_PLATFORM:-}
     build:
       context: ../..
-      dockerfile: games/minecraft-java/chiseled/Dockerfile
+      dockerfile: games/minecraft-java/Dockerfile
       target: game
       provenance: false
       args:

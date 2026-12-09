@@ -1,6 +1,6 @@
 function Get-MinecraftVersionPair($Image, [string]$UserAgent = 'GameServerContainers/1.0 (https://github.com/hikarin522)') {
     $probes = $Image.startupCache.updateProbes
-    $selectorPath = Join-Path $PSScriptRoot '../games/minecraft-java/chiseled/resolve-version.sh'
+    $selectorPath = Join-Path $PSScriptRoot '../games/minecraft-java/resolve-version.sh'
     $selectorEnvironment = @(
         "MINECRAFT_BUILD_VERSION=$($Image.requestedVersion)"
         "JAVA_MOJANG_METADATA_URL=$($probes.vanilla.metadataUrl)"

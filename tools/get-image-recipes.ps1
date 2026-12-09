@@ -1,8 +1,8 @@
 function Get-PublicAcquisitionRecipeSha256([string]$Kind) {
     $files = switch -CaseSensitive ($Kind) {
         'steam' { 'steamcmd/Dockerfile'; 'steamcmd/install.sh' }
-        'installer' { 'minecraft/Dockerfile'; '../games/minecraft-java/chiseled/acquire.sh' }
-        'official-zip' { 'minecraft/Dockerfile'; '../games/minecraft-bedrock/chiseled/acquire.sh' }
+        'installer' { 'minecraft/Dockerfile'; '../games/minecraft-java/acquire.sh' }
+        'official-zip' { 'minecraft/Dockerfile'; '../games/minecraft-bedrock/acquire.sh' }
         default { throw "本体取得の種類が不正: $Kind" }
     }
     if ($Kind -cne 'steam') { $files += 'minecraft/console/main.go', 'minecraft/rcon/main.go' }

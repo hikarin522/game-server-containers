@@ -50,7 +50,7 @@ COPY --from=proton-source /usr/bin/tini-static /usr/bin/tini
 COPY --from=proton-source /usr/share/doc/tini/ /usr/share/doc/tini/
 COPY THIRD-PARTY-NOTICES.txt /usr/share/doc/proton-launcher/THIRD-PARTY-NOTICES.txt
 COPY --from=launcher /out/ProtonLauncher /usr/local/bin/icarus-launch
-COPY games/icarus/chiseled/launcher.json /opt/proton-launcher/launcher.json
+COPY games/icarus/launcher.json /opt/proton-launcher/launcher.json
 WORKDIR /opt/icarus-server
 # SteamCMD の配布 App ID は 2089300。Steam Game Server API の実行 App ID は 1149460。
 # 専用サーバーはネイティブの Windows 実行ファイル。初回の Mono / Gecko インストール画面を開かない。

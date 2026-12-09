@@ -11,12 +11,12 @@
 !games/**/*.patch
 games/**/bin/
 games/**/obj/
-!games/*/chiseled/launcher.json
+!games/*/launcher.json
 !Directory.Packages.props
 !tools/ProtonLauncher/
 !tools/ProtonLauncher/*.csproj
 !tools/ProtonLauncher/*.cs
-!games/alchemy-factory/chiseled/ServerConfig.ini
+!games/alchemy-factory/ServerConfig.ini
 !THIRD-PARTY-NOTICES.txt
 !tools/minecraft/
 !tools/minecraft/*/

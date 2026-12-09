@@ -58,7 +58,7 @@ services:
     build:
       platforms: [linux/amd64]
       context: ../..
-      dockerfile: games/icarus/chiseled/Dockerfile
+      dockerfile: games/icarus/Dockerfile
       additional_contexts:
         chiseled-root: service:chiseled-root
         xvfb-source: service:xvfb-source

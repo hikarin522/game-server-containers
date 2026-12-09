@@ -33,7 +33,7 @@ services:
     build:
       platforms: [linux/amd64]
       context: ../..
-      dockerfile: games/satisfactory/chiseled/Dockerfile
+      dockerfile: games/satisfactory/Dockerfile
       additional_contexts:
         chiseled-root: service:chiseled-root
         official-body: service:steam-body
