@@ -11,12 +11,12 @@ services:
         JAVA_PAYLOAD_SOURCE: download
         JAVA21_VERSION: &java21-version "1.21.11"
         JAVA25_VERSION: &java25-version LATEST
-        JAVA_VANILLA_COMMAND: &java-vanilla-command install-vanilla
-        JAVA_PAPER_COMMAND: &java-paper-command install-paper
-        JAVA_MOJANG_METADATA_URL: &java-mojang-metadata https://piston-meta.mojang.com/mc/game/version_manifest_v2.json
-        JAVA_PAPER_PROJECT_URL: &java-paper-project https://fill.papermc.io/v3/projects/paper
-        JAVA_PAPER_METADATA_URL: &java-paper-metadata 'https://fill.papermc.io/v3/projects/paper/versions/{version}/builds'
-        JAVA_PAPER_CHANNEL: &java-paper-channel STABLE
+        JAVA_VANILLA_COMMAND: install-vanilla
+        JAVA_PAPER_COMMAND: install-paper
+        JAVA_MOJANG_METADATA_URL: https://piston-meta.mojang.com/mc/game/version_manifest_v2.json
+        JAVA_PAPER_PROJECT_URL: https://fill.papermc.io/v3/projects/paper
+        JAVA_PAPER_METADATA_URL: 'https://fill.papermc.io/v3/projects/paper/versions/{version}/builds'
+        JAVA_PAPER_CHANNEL: STABLE
       additional_contexts:
         chiseled-root: service:chiseled-root
         java-tools: service:java-tools
@@ -93,41 +93,3 @@ services:
 
 volumes:
   data:
-
-# 上流の版を照合して公開イメージを作る開発用設定。
-x-release:
-  platform: 'linux/arm64'
-  defaultImageId: java25
-  images:
-    - imageId: java25
-      source: *java25-source
-      requestedVersion: *java25-version
-    - imageId: java21
-      source: *java21-source
-      requestedVersion: *java21-version
-  startupCache:
-    fixedImageBuild:
-      buildWrapper: true
-    kind: installer
-    variantCommands:
-      vanilla: *java-vanilla-command
-      paper: *java-paper-command
-    requiredFile: '*.jar'
-    allowedDataRoots:
-      - '*.jar'
-      - '.vanilla-manifest.json'
-      - '.papermc-manifest.json'
-    versionMetadataFiles:
-      - '.vanilla-manifest.json'
-      - '.papermc-manifest.json'
-    versionMetadataProperty: minecraftVersion
-    updateProbes:
-      vanilla:
-        kind: minecraft-release
-        metadataUrl: *java-mojang-metadata
-      paper:
-        kind: paper-build
-        resolverUrl: *java-mojang-metadata
-        projectUrl: *java-paper-project
-        metadataUrl: *java-paper-metadata
-        channel: *java-paper-channel

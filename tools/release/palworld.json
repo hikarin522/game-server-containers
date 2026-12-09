@@ -1,0 +1,21 @@
+{
+  "images": [
+    {
+      "imageId": "stable",
+      "requestedVersion": "latest"
+    }
+  ],
+  "startupCache": {
+    "fixedImageBuild": {
+      "arguments": {
+        "PALWORLD_BODY_SHA256": "artifact.sha256",
+        "PALWORLD_BODY_SOURCE": "archive"
+      },
+      "contexts": {
+        "official-body": "artifact"
+      },
+      "target": "game"
+    },
+    "kind": "steam"
+  }
+}

@@ -8,10 +8,10 @@ services:
       provenance: false
       args:
         BEDROCK_ARTIFACT_SOURCE: download
-        BEDROCK_METADATA_URL: &bedrock-metadata https://net.web.minecraft-services.net/api/v1.0/download/links
-        BEDROCK_DOWNLOAD_TYPE: &bedrock-type serverBedrockLinux
-        GAME_DOWNLOAD_URL_PATTERN: &bedrock-url-pattern '^https://www\.minecraft\.net/bedrockdedicatedserver/bin-linux/bedrock-server-([0-9.]+)\.zip$'
-        BEDROCK_DATA_ROOTS: &bedrock-data-roots >-
+        BEDROCK_METADATA_URL: https://net.web.minecraft-services.net/api/v1.0/download/links
+        BEDROCK_DOWNLOAD_TYPE: serverBedrockLinux
+        GAME_DOWNLOAD_URL_PATTERN: '^https://www\.minecraft\.net/bedrockdedicatedserver/bin-linux/bedrock-server-([0-9.]+)\.zip$'
+        BEDROCK_DATA_ROOTS: >-
           bedrock_server* *.so valid_known_packs.json behavior_packs/ resource_packs/ data/
           definitions/ structures/ treatments/ world_templates/ premium_cache/ minecraftpe/
       additional_contexts:
@@ -36,7 +36,7 @@ services:
       context: ../..
       dockerfile: tools/minecraft/Dockerfile
       args:
-        SOURCE_IMAGE: &bedrock-source docker.io/library/ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5
+        SOURCE_IMAGE: docker.io/library/ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5
     platform: linux/amd64
     user: "0"
     network_mode: none
@@ -60,27 +60,3 @@ services:
 
 volumes:
   data:
-
-# 上流の版を照合して公開イメージを作る開発用設定。
-x-release:
-  images:
-    - imageId: stable
-      source: *bedrock-source
-      requestedVersion: LATEST
-  startupCache:
-    fixedImageBuild:
-      contexts:
-        engine: artifact
-      arguments:
-        BEDROCK_VERSION: 'artifact.gameVersion'
-        BEDROCK_ARTIFACT_SHA256: 'artifact.sha256'
-    kind: official-zip
-    requiredFile: 'bedrock_server-{version}'
-    downloadMetadataUrl: *bedrock-metadata
-    downloadType: *bedrock-type
-    downloadUrlPattern: *bedrock-url-pattern
-    allowedDataRoots: *bedrock-data-roots
-    updateProbes:
-      default:
-        kind: official-links
-        metadataUrl: *bedrock-metadata

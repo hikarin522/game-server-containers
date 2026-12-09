@@ -82,9 +82,17 @@ if (Test-PublicationNeeded 'digest' 'digest' 'digest' $true) { throw '同じ既�
         $global:LASTEXITCODE = 0
         if ($args[0] -ceq 'fetch') { return }
         if ($args[0] -cne 'ls-tree' -or $args[2] -cnotin @('HEAD','FETCH_HEAD')) { throw "想定外の Git 操作: $args" }
-        "game-input"
+        "100644 blob game-input`t$($args[4])/compose.yaml"
         if ($args -ccontains 'games/proton') {
-            if ($protonChanged -and $args[2] -ceq 'FETCH_HEAD') { "new-proton" } else { "old-proton" }
+            $protonBlob = if ($changedInput -ceq 'proton' -and $args[2] -ceq 'FETCH_HEAD') { 'new-proton' } else { 'old-proton' }
+            "100644 blob $protonBlob`tgames/proton/Dockerfile"
+        }
+        if ($args -ccontains 'tools') {
+            foreach ($game in 'icarus','satisfactory') {
+                if ($changedInput -ceq "removed-$game" -and $args[2] -ceq 'FETCH_HEAD') { continue }
+                $releaseBlob = if ($changedInput -ceq $game -and $args[2] -ceq 'FETCH_HEAD') { 'new-release' } else { 'old-release' }
+                "100644 blob $releaseBlob`ttools/release/$game.json"
+            }
         }
     }
     $savedCandidate = $env:CANDIDATE
@@ -95,20 +103,30 @@ if (Test-PublicationNeeded 'digest' 'digest' 'digest' $true) { throw '同じ既�
     try {
         $env:GITHUB_OUTPUT = $output
         $env:RUNNER_TEMP = $fixture.FullName
-        $protonChanged = $true
-        foreach ($case in @(
-            @{ gameId='icarus'; imageId='ge-proton'; helperInputPaths=@('games/proton','games/xvfb'); expected='current=false' },
-            @{ gameId='satisfactory'; imageId='latest'; helperInputPaths=@(); expected='current=true' }
-        )) {
-            $candidate = @{ gameId=$case.gameId; imageId=$case.imageId; versions=@([pscustomobject]@{ variantId=''; sourceVersion='steam:public:123' }) }
-            $candidate.helperInputPaths = $case.helperInputPaths
-            $candidate.fingerprint = Get-ReleaseFingerprint $candidate
-            $env:CANDIDATE = $candidate | ConvertTo-Json -Depth 5
-            [IO.File]::WriteAllText($output, '')
-            & "$PSScriptRoot/../../.github/scripts/current-candidate.ps1" -InputsOnly
-            if ((Get-Content -LiteralPath $output) -cne $case.expected) { throw "共有 Proton の変更判定が不正: $($case.gameId)" }
+        Push-Location $fixture
+        try {
+            $localGame = [IO.Directory]::CreateDirectory((Join-Path $fixture 'games/local-game')).FullName
+            [IO.File]::WriteAllText((Join-Path $localGame 'compose.yaml'), 'services: {}')
+            $refused = $false
+            try { Get-GamePackageName 'local-game' 'distributed' '' | Out-Null } catch { $refused = $true }
+            if (!$refused) { throw 'Compose だけがあるゲームを公開対象として受理しました' }
+        } finally { Pop-Location }
+        foreach ($changedInput in 'proton','icarus','satisfactory','removed-icarus') {
+            foreach ($case in @(
+                @{ gameId='icarus'; imageId='ge-proton'; helperInputPaths=@('games/proton','games/xvfb'); inputs=@('proton','icarus','removed-icarus') },
+                @{ gameId='satisfactory'; imageId='latest'; helperInputPaths=@(); inputs=@('satisfactory') }
+            )) {
+                $candidate = @{ gameId=$case.gameId; imageId=$case.imageId; versions=@([pscustomobject]@{ variantId=''; sourceVersion='steam:public:123' }) }
+                $candidate.helperInputPaths = $case.helperInputPaths
+                $candidate.fingerprint = Get-ReleaseFingerprint $candidate
+                $env:CANDIDATE = $candidate | ConvertTo-Json -Depth 5
+                [IO.File]::WriteAllText($output, '')
+                & "$PSScriptRoot/../../.github/scripts/current-candidate.ps1" -InputsOnly
+                $expected = if ($case.inputs -ccontains $changedInput) { 'current=false' } else { 'current=true' }
+                if ((Get-Content -LiteralPath $output) -cne $expected) { throw "公開ビルド入力の変更判定が不正: $changedInput → $($case.gameId)" }
+            }
         }
-        $protonChanged = $false
+        $changedInput = ''
         $fixtureTools = [IO.Directory]::CreateDirectory((Join-Path $fixture 'tools'))
         [IO.File]::WriteAllText((Join-Path $fixtureTools 'probe-versions.ps1'), @'
 param($GameId,$ImageId,$OutputPath,$UserAgent)

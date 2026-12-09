@@ -55,18 +55,3 @@ services:
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:2456-2457:2456-2457/udp"
     command: ["-nographics", "-batchmode", "-name", "Valheim Server", "-port", "2456", "-world", "LocalWorld", "-password", "${SERVER_PASSWORD:-}", "-public", "0", "-savedir", "/config"]
-
-# 上流の版を照合して公開イメージを作る開発用設定。
-x-release:
-  images:
-    - imageId: stable
-      requestedVersion: ''
-  startupCache:
-    fixedImageBuild:
-      contexts:
-        official-body: artifact
-      arguments:
-        VALHEIM_BODY_SOURCE: archive
-        VALHEIM_BODY_SHA256: 'artifact.sha256'
-        VALHEIM_STEAM_BUILD_ID: 'artifact.steamBuildId'
-    kind: steam

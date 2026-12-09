@@ -1,0 +1,22 @@
+{
+  "images": [
+    {
+      "imageId": "ge-proton",
+      "requestedVersion": ""
+    }
+  ],
+  "startupCache": {
+    "fixedImageBuild": {
+      "arguments": {
+        "BODY_SHA256": "artifact.sha256",
+        "STEAM_BUILD_ID": "artifact.steamBuildId"
+      },
+      "contexts": {
+        "game-body": "artifact"
+      },
+      "protonLauncher": "icarus",
+      "target": "game"
+    },
+    "kind": "steam"
+  }
+}

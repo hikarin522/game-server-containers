@@ -86,19 +86,3 @@ services:
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:9877:9877/udp"
       - "${BIND_ADDRESS:-127.0.0.1}:9878:9878/udp"
-
-# 上流の版を照合して公開イメージを作る開発用設定。
-x-release:
-  images:
-    - imageId: ge-proton
-      requestedVersion: ''
-  startupCache:
-    fixedImageBuild:
-      protonLauncher: alchemy
-      target: game
-      contexts:
-        steam-body: artifact
-      arguments:
-        STEAM_BUILD_ID: artifact.steamBuildId
-        BODY_SHA256: artifact.sha256
-    kind: steam

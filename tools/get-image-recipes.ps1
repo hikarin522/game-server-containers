@@ -15,25 +15,26 @@ function Get-PublicAcquisitionRecipeSha256([string]$Kind) {
 function Get-PublicImageRecipes {
     param([string]$GameId)
 
-    $directory = Join-Path $PSScriptRoot '../games'
-    $files = Get-ChildItem -Path (Join-Path $directory '*/compose.yaml') -File | Sort-Object FullName
-    foreach ($file in $files) {
-        $game = $file.Directory.Name
+    $files = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'release') -Filter '*.json' -File | Sort-Object Name
+    foreach ($releaseFile in $files) {
+        $game = $releaseFile.BaseName
         if ($GameId -and $game -cne $GameId) { continue }
+        if ($game -cnotmatch '^[a-z0-9-]+\z') { throw "公開イメージのゲーム ID が不正: $game" }
+        $release = Get-Content -LiteralPath $releaseFile.FullName -Raw | ConvertFrom-Json -AsHashtable
+        if (-not $release.images -or $null -eq $release.startupCache.fixedImageBuild) {
+            throw "公開イメージの設定がない: $game"
+        }
 
-        # 公開用の版や取得元が開発者の .env や環境変数で変わらないように読む。
+        # 共通のビルド入力は開発者の .env や環境変数で上書きせずに読む。
+        $file = Get-Item -LiteralPath (Join-Path $PSScriptRoot "../games/$game/compose.yaml") -ErrorAction Stop
         $json = & docker compose --file $file.FullName --profile '*' config --no-interpolate --no-env-resolution --format json
         if ($LASTEXITCODE -ne 0) { throw "Compose の定義を読めない: $game" }
         $compose = $json | ConvertFrom-Json -AsHashtable
-        $release = $compose.'x-release'
-        if (-not $release.images -or $null -eq $release.startupCache.fixedImageBuild) {
-            throw "Compose に公開イメージの設定がない: $game"
-        }
 
         $server = $compose.services.server
         $platform = $release.platform ?? $server.platform
-        if ($game -cnotmatch '^[a-z0-9-]+\z' -or $platform -cnotin @('linux/amd64', 'linux/arm64')) {
-            throw "ゲームの ID または公開イメージの platform が不正: $game"
+        if ($platform -cnotin @('linux/amd64', 'linux/arm64')) {
+            throw "公開イメージの platform が不正: $game"
         }
         $arch = if ($platform -ceq 'linux/arm64') { 'arm64' } else { 'x86_64' }
 
@@ -84,9 +85,7 @@ function Get-PublicImageRecipes {
             }
             $fixedBuild.helperInputPaths = @($paths | Sort-Object -Unique)
         }
-        if ($startupCache.allowedDataRoots -is [string]) {
-            $startupCache.allowedDataRoots = $startupCache.allowedDataRoots -split '\s+'
-        }
+        $buildArgs = $server.build.args
         if ($startupCache.kind -ceq 'steam') {
             $steam = $compose.services.'steam-body'.build.args
             if ($steam.STEAM_APP_ID -cnotmatch '^[0-9]+\z' -or $steam.GAME_PLATFORM -cnotin @('linux', 'windows') -or
@@ -100,19 +99,50 @@ function Get-PublicImageRecipes {
                 kind = 'steam-public'
                 branch = 'public'
             } }
+        } elseif ($startupCache.kind -ceq 'installer') {
+            $startupCache.variantCommands = @{
+                vanilla = $buildArgs.JAVA_VANILLA_COMMAND
+                paper = $buildArgs.JAVA_PAPER_COMMAND
+            }
+            $startupCache.updateProbes = @{
+                vanilla = @{ kind = 'minecraft-release'; metadataUrl = $buildArgs.JAVA_MOJANG_METADATA_URL }
+                paper = @{
+                    kind = 'paper-build'
+                    resolverUrl = $buildArgs.JAVA_MOJANG_METADATA_URL
+                    projectUrl = $buildArgs.JAVA_PAPER_PROJECT_URL
+                    metadataUrl = $buildArgs.JAVA_PAPER_METADATA_URL
+                    channel = $buildArgs.JAVA_PAPER_CHANNEL
+                }
+            }
+        } elseif ($startupCache.kind -ceq 'official-zip') {
+            $startupCache.downloadMetadataUrl = $buildArgs.BEDROCK_METADATA_URL
+            $startupCache.downloadType = $buildArgs.BEDROCK_DOWNLOAD_TYPE
+            $startupCache.downloadUrlPattern = $buildArgs.GAME_DOWNLOAD_URL_PATTERN
+            $startupCache.allowedDataRoots = $buildArgs.BEDROCK_DATA_ROOTS -split '\s+'
+            $startupCache.updateProbes = @{ default = @{ kind = 'official-links'; metadataUrl = $startupCache.downloadMetadataUrl } }
         }
         $defaultImageId = $release.defaultImageId ?? $release.images[0].imageId
         foreach ($image in $release.images) {
+            if ($image.imageId -cnotmatch '^[a-z0-9-]+\z') { throw "イメージ ID が不正: $game" }
             $source = $image.source
-            if ($image.imageId -cnotmatch '^[a-z0-9-]+\z' -or
-                ($startupCache.kind -cne 'steam' -and $source -cnotmatch '^[a-z0-9./:_-]+@sha256:[a-f0-9]{64}\z') -or
+            $version = $image.requestedVersion
+            if ($startupCache.kind -ceq 'installer') {
+                # Java のイメージ ID（例 java25）は共通の SOURCE / VERSION 引数の接頭辞に対応する。
+                $runtime = $image.imageId.ToUpperInvariant()
+                $source = $compose.services.'java-tools'.build.args["${runtime}_SOURCE"]
+                $version = $buildArgs["${runtime}_VERSION"]
+                if (-not $version) { throw "Compose に公開イメージの版がない: $game/$($image.imageId)" }
+            } elseif ($startupCache.kind -ceq 'official-zip') {
+                $source = $compose.services.configure.build.args.SOURCE_IMAGE
+            }
+            if (($startupCache.kind -cne 'steam' -and $source -cnotmatch '^[a-z0-9./:_-]+@sha256:[a-f0-9]{64}\z') -or
                 ($startupCache.kind -ceq 'steam' -and ($source -or $image.sourceContext))) {
                 throw "イメージ ID または取得元 digest が不正: $game"
             }
             @{
                 gameId = $game; imageId = $image.imageId; arch = $arch; runtimeOs = 'linux'; directEntrypoint = $true
                 isDefault = $image.imageId -ceq $defaultImageId
-                requestedVersion = $image.requestedVersion; source = $source; startupCache = $startupCache
+                requestedVersion = $version; source = $source; startupCache = $startupCache
             }
         }
     }

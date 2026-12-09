@@ -1,8 +1,20 @@
-# Compose のレシピを読み、共有 SteamCMD を使う公開取得を Docker の代役で確認する。
+# 公開対象の全イメージと、共有 SteamCMD による本体取得を確認する。
 $ErrorActionPreference = 'Stop'
 $tools = Split-Path -Parent $PSScriptRoot
 . (Join-Path $tools 'get-image-recipes.ps1')
 $allImages = @(Get-PublicImageRecipes)
+$expectedImages = @(
+    'alchemy-factory/ge-proton/x86_64/True'
+    'icarus/ge-proton/x86_64/True'
+    'minecraft-bedrock/stable/x86_64/True'
+    'minecraft-java/java21/arm64/False'
+    'minecraft-java/java25/arm64/True'
+    'palworld/stable/x86_64/True'
+    'satisfactory/latest/x86_64/True'
+    'valheim/stable/x86_64/True'
+)
+$actualImages = @($allImages | ForEach-Object { "$($_.gameId)/$($_.imageId)/$($_.arch)/$($_.isDefault)" } | Sort-Object)
+if (($actualImages -join ',') -cne ($expectedImages -join ',')) { throw "公開イメージの一覧が不正: $actualImages" }
 & {
     function Get-FileHash($Algorithm, $LiteralPath) {
         if ($packerChanged -and $LiteralPath.EndsWith('pack-game-body.sh')) { return @{ Hash='f'*64 } }
