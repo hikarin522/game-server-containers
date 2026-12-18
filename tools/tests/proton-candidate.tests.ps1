@@ -7,6 +7,7 @@ try {
     $scripts = [IO.Directory]::CreateDirectory((Join-Path $root 'tools')).FullName
     $releaseDirectory = [IO.Directory]::CreateDirectory((Join-Path $scripts 'release')).FullName
     Copy-Item -LiteralPath (Join-Path $tools 'build-fixed-game-image-candidate.ps1') -Destination $scripts
+    Copy-Item -LiteralPath (Join-Path $tools 'verify-image-files.ps1') -Destination $scripts
     Copy-Item -LiteralPath (Join-Path $tools 'get-image-recipes.ps1') -Destination $scripts
     Copy-Item -LiteralPath (Join-Path $tools 'steamcmd') -Destination $scripts -Recurse
     foreach ($game in 'alchemy-factory','icarus') {
@@ -49,7 +50,7 @@ if ($AcquisitionImageId -cne $acquisitionDigest) { throw '取得にビルド済�
 $artifact = @{ gameId=$Image.gameId; imageId='ge-proton'; arch='x86_64'; variantId=''
   steamBuildId='123'; steamAppId=$Image.startupCache.steamAppId; sourceVersion='steam:public:123'
   imageDigest=$AcquisitionImageId; acquisitionImageId=$AcquisitionImageId; sha256='a'*64
-  acquisitionRecipeSha256=$Image.startupCache.acquisitionRecipeSha256 }
+  acquisitionRecipeSha256=$Image.startupCache.acquisitionRecipeSha256; fileSha256=$expectedSha }
 [IO.File]::WriteAllText((Join-Path $OutputDirectory 'startup-cache-ge-proton.json'),($artifact | ConvertTo-Json))
 [IO.File]::WriteAllText((Join-Path $OutputDirectory 'startup-cache.tar.gz'),'fixture')
 '@
@@ -82,6 +83,17 @@ if ($Architecture -cne 'amd64' -or -not $Slices) { throw 'rootfs の構成が違
                 $builtTags[$config.tags[0]] = $target.Key
                 if ($labelVersion -ceq 'helper-failure') { $global:LASTEXITCODE = 1; return }
             }
+        } elseif ($args[0] -ceq 'create') {
+            if (($args -join ' ') -cne "create --platform linux/amd64 --network none $fixedId") { throw '完成イメージの ID から照合していない' }
+            return 'verify-container'
+        } elseif ($args[0] -ceq 'cp') {
+            if ($args[1] -cne "verify-container:$($image.startupCache.fixedImageBuild.verifyFile.imagePath)") { throw '照合する実行ファイルが違う' }
+            $checkedFiles.Add($args[2])
+            $byte = if ($labelVersion -ceq 'file-mismatch') { 66 } else { 65 }
+            [IO.File]::WriteAllBytes($args[2], [byte[]]@($byte))
+        } elseif ($args[0] -ceq 'rm') {
+            if (($args -join ' ') -cne 'rm -v verify-container') { throw '照合用コンテナの削除対象が違う' }
+            $removed.Add($args[-1])
         } elseif ($args[1] -ceq 'rm') {
             $removed.Add($args[-1])
         } elseif ($args[1] -ceq 'inspect') {
@@ -89,13 +101,15 @@ if ($Architecture -cne 'amd64' -or -not $Slices) { throw 'rootfs の構成が違
             if (-not $builtTags.ContainsKey($args[-1])) { $global:LASTEXITCODE = 1; return }
             $labels = @{
                 'io.github.hikarin522.game-server-containers.direct-entrypoint'='1'
-                'io.github.hikarin522.game-server-containers.source-version'=$labelVersion
+                'io.github.hikarin522.game-server-containers.source-version'= $(if ($labelVersion -ceq 'file-mismatch') { 'steam:public:123' } else { $labelVersion })
             }
-            @{ Id='sha256:'+('b'*64); Os='linux'; Architecture='amd64'; Config=@{ User='1000:1000'
+            @{ Id=$fixedId; Os='linux'; Architecture='amd64'; Config=@{ User='1000:1000'
                Entrypoint=@('/usr/bin/tini','--',"/usr/local/bin/$launcher-launch"); Labels=$labels } } | ConvertTo-Json -Depth 5 -Compress
         } else { throw "予期しない Docker コマンド: $args" }
     }
 
+    $fixedId = 'sha256:'+('b'*64)
+    $expectedSha = [Convert]::ToHexStringLower([Security.Cryptography.SHA256]::HashData([byte[]]@(65)))
     foreach ($image in $images) {
         $launcher = $image.startupCache.fixedImageBuild.protonLauncher
         $helperPaths = $image.startupCache.fixedImageBuild.helperInputPaths
@@ -103,10 +117,11 @@ if ($Architecture -cne 'amd64' -or -not $Slices) { throw 'rootfs の構成が違
             throw '移動した context と外部 Dockerfile が公開ビルドの入力に含まれていない'
         }
         $collision = $false
-        foreach ($labelVersion in 'steam:public:123','steam:public:999','collision','helper-failure') {
+        foreach ($labelVersion in 'steam:public:123','steam:public:999','collision','helper-failure','file-mismatch') {
             $collision = $labelVersion -ceq 'collision'
             $builtTags = @{}
             $removed = [Collections.Generic.List[string]]::new()
+            $checkedFiles = [Collections.Generic.List[string]]::new()
             $output = Join-Path $root "$launcher-$($labelVersion.Replace(':','-'))"
             $builder = @{ Image=$image; OutputDirectory=$output; ExpectedVersions=@(@{variantId='';sourceVersion='steam:public:123'}) }
             $failure = $null
@@ -144,6 +159,15 @@ if ($Architecture -cne 'amd64' -or -not $Slices) { throw 'rootfs の構成が違
                 $removed -cnotcontains $xvfbTag -or $removed -cnotcontains $rootTag -or
                 $removed -cnotcontains "game-server-download:build-$suffix" -or
                 -not (Test-Path -LiteralPath (Join-Path $output "$launcher-root"))) { throw "ビルド入力または後片付けが違う: $argsText" }
+            if ($labelVersion -cin @('steam:public:123','file-mismatch') -and
+                ($checkedFiles.Count -ne 1 -or (Test-Path -LiteralPath $checkedFiles[0]) -or $removed -cnotcontains 'verify-container')) {
+                throw '本体の照合または一時ファイル・コンテナの後片付けが不正'
+            }
+            if ($labelVersion -ceq 'file-mismatch') {
+                if ("$failure" -notlike '*本体ファイルが取得版と一致しません*' -or $removed -cnotcontains $gameTag -or
+                    (Test-Path -LiteralPath (Join-Path $output 'release-build.json'))) { throw '本体が違うイメージを公開候補から除外できない' }
+                continue
+            }
             if ($labelVersion -cne 'steam:public:123') {
                 if ("$failure" -notlike '*証跡*' -or $removed -cnotcontains $gameTag) { throw '版が違うイメージを保持した' }
                 continue

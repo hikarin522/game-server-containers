@@ -18,7 +18,7 @@ Steam 配布の Satisfactory、Palworld、Valheim、Alchemy Factory、ICARUS は
 
 Minecraft Java は Mojang と PaperMC の配布 API から対象版の JAR を取得し、配布元のハッシュを確認します。Bedrock は Minecraft 公式の Linux サーバー ZIP を使います。[Minecraft 用のビルド定義](minecraft/Dockerfile) は、このリポジトリの Go ソースから対象 CPU 用の起動・管理コマンドをビルドします。起動コマンドは SIGTERM を受けるとゲームの標準入力に `stop` を送り、Bedrock では FIFO からのコンソール入力も転送します。Java 用の `rcon-cli` はコンテナ内の RCON に接続し、設定コンテナが生成するパスワードか `RCON_PASSWORD` を使用します。
 
-Java、Bedrock、Steam の本体は同じ [梱包スクリプト](steamcmd/pack-game-body.sh) で tar.gz にし、ファイルとディレクトリの件数、展開時のバイト数を記録します。公開前には保存したアーカイブを読み直し、その記録と内容が一致することを検証します。
+Java、Bedrock、Steam の本体は同じ [梱包スクリプト](steamcmd/pack-game-body.sh) で tar.gz にし、ファイルとディレクトリの件数、展開時のバイト数を記録します。公開前には保存したアーカイブを読み直し、その記録と内容が一致することを検証します。さらに完成イメージからゲーム本体の実行ファイルを取り出し、取得アーカイブの対応するファイルと SHA-256 が一致することを確認します。Minecraft Java は Java 25・21 のそれぞれで Vanilla と Paper の両方の `server.jar` を照合します。照合対象は[各ゲームの公開設定](release/) の `verifyFile` に記載しています。
 
 Minecraft Java の同梱クロスプレイプラグインは、対応を確認したゲーム版だけに含めます。新しい正式版に安定版 Paper が出た場合、プラグインの対応確認に先行して Java クライアント用のサーバーをビルドできます。
 

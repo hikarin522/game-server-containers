@@ -7,6 +7,10 @@
   ],
   "startupCache": {
     "fixedImageBuild": {
+      "verifyFile": {
+        "archivePath": "AlchemyFactory/Binaries/Win64/AlchemyFactoryServer-Win64-Shipping.exe",
+        "imagePath": "/opt/alchemy-server/AlchemyFactory/Binaries/Win64/AlchemyFactoryServer-Win64-Shipping.exe"
+      },
       "arguments": {
         "BODY_SHA256": "artifact.sha256",
         "STEAM_BUILD_ID": "artifact.steamBuildId"

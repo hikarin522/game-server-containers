@@ -207,6 +207,7 @@ try {
     throw "WineHQ Wine 11.0 候補の起動設定または Steam build の証跡が一致しない: $identity"
   }
   $release = @{ fixedImageReference = $reference; fixedImageId = $built.Id }
+  & "$PSScriptRoot/verify-image-files.ps1" -ImageId $built.Id -Platform $platform -ImagePath $recipe.verifyFile.imagePath -Artifacts $artifacts.Values
 
   $release.artifactDirectories = $artifactDirectories.ToArray()
   $release.gameId = $gameId

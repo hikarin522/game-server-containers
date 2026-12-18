@@ -9,7 +9,7 @@ $image = @{
     gameId = 'minecraft-java'; imageId = 'java25'; arch = 'arm64'; runtimeOs = 'linux'; directEntrypoint = $true
     requestedVersion = 'LATEST'; source = 'fixture/image@sha256:' + ('a' * 64)
     startupCache = @{
-        kind = 'installer'; fixedImageBuild = @{ buildWrapper = $true }; acquisitionRecipeSha256 = '7' * 64
+        kind = 'installer'; fixedImageBuild = @{ buildWrapper = $true; verifyFile = @{ archivePath = 'server.jar'; imagePath = '/server.jar' } }; acquisitionRecipeSha256 = '7' * 64
         variantCommands = @{ paper = 'install-paper'; vanilla = 'install-vanilla' }
         updateProbes = @{ paper = @{ kind = 'paper-build' }; vanilla = @{ kind = 'minecraft-release' } }
         requiredFile = '*.jar'

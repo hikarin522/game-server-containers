@@ -7,6 +7,10 @@
   ],
   "startupCache": {
     "fixedImageBuild": {
+      "verifyFile": {
+        "archivePath": "{requiredFile}",
+        "imagePath": "/opt/bedrock/{requiredFile}"
+      },
       "arguments": {
         "BEDROCK_ARTIFACT_SHA256": "artifact.sha256",
         "BEDROCK_VERSION": "artifact.gameVersion"

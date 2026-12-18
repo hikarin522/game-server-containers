@@ -54,9 +54,10 @@ foreach ($game in 'minecraft-java', 'minecraft-bedrock') {
     }
 }
 
-function New-BodyFixture([string]$RequiredFile, [string]$AppId, [string]$ManifestAppId, [string]$BuildId, [string]$Path) {
+function New-BodyFixture([string]$RequiredFile, [string]$VerifyFile, [string]$AppId, [string]$ManifestAppId, [string]$BuildId, [string]$Path) {
     $content = [ordered]@{}
     $content[$RequiredFile] = 'fixture'
+    $content[$VerifyFile] = 'hash-me'
     $content["steamapps/appmanifest_$AppId.acf"] = @"
 "AppState"
 {
@@ -124,7 +125,7 @@ try {
             $commands = [Collections.Generic.List[string[]]]::new()
             $manifestAppId = if ($scenario -ceq 'different-app') { '1' } else { $recipe.steamAppId }
             $buildId = if ($scenario -ceq 'different-build') { '456' } else { '123' }
-            $info = New-BodyFixture $recipe.requiredFile $recipe.steamAppId $manifestAppId $buildId $fixture
+            $info = New-BodyFixture $recipe.requiredFile $recipe.fixedImageBuild.verifyFile.archivePath $recipe.steamAppId $manifestAppId $buildId $fixture
             $output = Join-Path $root "$($release.gameId)-$scenario"
             $failure = $null
             try {
@@ -142,7 +143,8 @@ try {
                 $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable
                 if ($manifest.sourceVersion -cne 'steam:public:123' -or $manifest.steamAppId -cne $recipe.steamAppId -or
                     $manifest.imageDigest -cne $digest -or $manifest.acquisitionImageId -cne $digest -or
-                    $manifest.acquisitionRecipeSha256 -cne $recipe.acquisitionRecipeSha256) {
+                    $manifest.acquisitionRecipeSha256 -cne $recipe.acquisitionRecipeSha256 -or
+                    $manifest.fileSha256 -cne ([Convert]::ToHexStringLower([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes('hash-me'))))) {
                     throw '共有 SteamCMD で取得した本体の証跡が違う'
                 }
             }

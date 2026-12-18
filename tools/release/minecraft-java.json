@@ -16,6 +16,10 @@
       ".papermc-manifest.json"
     ],
     "fixedImageBuild": {
+      "verifyFile": {
+        "archivePath": "{requiredFile}",
+        "imagePath": "/opt/game-engine/{variant}/server.jar"
+      },
       "buildWrapper": true
     },
     "kind": "installer",

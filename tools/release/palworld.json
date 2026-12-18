@@ -7,6 +7,10 @@
   ],
   "startupCache": {
     "fixedImageBuild": {
+      "verifyFile": {
+        "archivePath": "Pal/Binaries/Linux/PalServer-Linux-Shipping",
+        "imagePath": "/palworld/Pal/Binaries/Linux/PalServer-Linux-Shipping"
+      },
       "arguments": {
         "PALWORLD_BODY_SHA256": "artifact.sha256",
         "PALWORLD_BODY_SOURCE": "archive"

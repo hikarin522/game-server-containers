@@ -7,6 +7,10 @@
   ],
   "startupCache": {
     "fixedImageBuild": {
+      "verifyFile": {
+        "archivePath": "valheim_server.x86_64",
+        "imagePath": "/opt/valheim/valheim_server.x86_64"
+      },
       "arguments": {
         "VALHEIM_BODY_SHA256": "artifact.sha256",
         "VALHEIM_BODY_SOURCE": "archive",

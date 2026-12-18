@@ -7,6 +7,8 @@ function Get-VerifiedBodyVersion($Recipe, $Manifest, [string]$Archive) {
     $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $rootSeen = $false
     $required = $Manifest.requiredFile
+    $verifyFile = $Recipe.fixedImageBuild.verifyFile.archivePath.Replace('{requiredFile}', $required).Replace('{variant}', [string]$Manifest.variantId)
+    $fileSha256 = $null
     $steamManifest = "steamapps/appmanifest_$($Recipe.steamAppId).acf"
     $bytes = 0L
     $metadata = $null
@@ -41,6 +43,9 @@ function Get-VerifiedBodyVersion($Recipe, $Manifest, [string]$Archive) {
                 $requiredFound = $entry.Length -gt 0 -and
                     ($Recipe.steamPlatform -cne 'linux' -or ($entry.Mode -band [IO.UnixFileMode]::UserExecute))
             }
+            if ($name -ceq $verifyFile -and $entry.Length -gt 0) {
+                $fileSha256 = [Convert]::ToHexStringLower([Security.Cryptography.SHA256]::HashData($entry.DataStream))
+            }
             if ($name -cne $steamManifest -and $name -cnotin $Recipe.versionMetadataFiles) { continue }
             if ($entry.Length -gt 1MB) { throw '取得版の metadata が大きすぎる' }
             $reader = [IO.StreamReader]::new($entry.DataStream,[Text.Encoding]::UTF8,$true,4096,$true)
@@ -60,6 +65,8 @@ function Get-VerifiedBodyVersion($Recipe, $Manifest, [string]$Archive) {
         $stream.Dispose()
     }
     if ($bytes -ne $Manifest.unpackedBytes -or $seen.Count -ne $Manifest.entryCount -or -not $requiredFound) { throw '本体の容量・件数・必須ファイルが一致しない' }
+    if (-not $fileSha256) { throw "本体アーカイブに照合対象のファイルがないか空です: $verifyFile" }
+    $Manifest.fileSha256 = $fileSha256
     $key = if ($Manifest.variantId) { $Manifest.variantId } else { 'default' }
     switch ($Recipe.updateProbes[$key].kind) {
         'steam-public' {
