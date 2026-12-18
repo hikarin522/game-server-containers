@@ -13,6 +13,8 @@ Steam 版で「ゲームに参加」からサーバーを追加します。同�
 - 参加パスワードは `.env` の `SERVER_PASSWORD`、サーバー名は [compose.yaml](compose.yaml) の `command` にある `-name` の値で変更します。
 - 管理者、参加禁止、参加許可のリストは、それぞれ `data/config/adminlist.txt`、`data/config/bannedlist.txt`、`data/config/permittedlist.txt` です。[専用サーバーガイド](https://www.valheimgame.com/support/a-guide-to-dedicated-servers/)
 
+ワールドと設定の永続データは `data/config/` に保存されます。サーバーは `-savedir /config` を使用し、このディレクトリだけをホストと共有します。
+
 ## Windows Steam 版のワールドを移す
 
 [移行前の準備](../../README.md#ローカルセーブを移行する前に)を済ませ、`docker compose stop server` で専用サーバーを停止してからワールドをコピーします。

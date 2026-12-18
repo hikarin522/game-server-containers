@@ -26,7 +26,7 @@ services:
       - "${BIND_ADDRESS:-127.0.0.1}:19132:19132/tcp"
       - "${BIND_ADDRESS:-127.0.0.1}:19140-19147:19140-19147/udp"
     volumes:
-      - data:/data
+      - "${DATA_DIRECTORY:-./data}:/data"
     tmpfs:
       - /tmp:rw,exec,nosuid,nodev,mode=1777
     stop_grace_period: 180s
@@ -45,7 +45,7 @@ services:
       BEDROCK_ALLOWLIST: ${BEDROCK_ALLOWLIST:-}
       BEDROCK_ADVERTISED_ADDRESS: ${BEDROCK_ADVERTISED_ADDRESS:-${BIND_ADDRESS:-127.0.0.1}}
     volumes:
-      - data:/data
+      - "${DATA_DIRECTORY:-./data}:/data"
       - ./configure.sh:/configure.sh:ro
     entrypoint: ["/bin/bash", "/configure.sh"]
 
@@ -57,6 +57,3 @@ services:
       platforms: [linux/amd64]
       args:
         CHISEL_SLICES: ca-certificates_data libc6_libs libgcc-s1_libs libstdc++6_libs
-
-volumes:
-  data:

@@ -14,21 +14,19 @@
 
 ## 起動後の設定
 
-サーバーを停止してから編集し、再起動します。設定は Docker volume 内の `/data/server.properties`、参加者一覧は `/data/allowlist.json`、権限は `/data/permissions.json` にあります。volume 内のファイルを安全に取り出して戻す共通例は[ルート README](../../README.md#minecraft-の設定ファイルを編集する)を参照してください。
+サーバーを停止してからホストの `data/server.properties` を編集し、再起動します。参加者一覧は `data/allowlist.json`、権限は `data/permissions.json`、ワールドは `data/worlds/` にあります。ホスト側の `data/` の場所は `DATA_DIRECTORY` で変更できます。
 
 接続先 IPv4 を変える場合は `.env` の `BIND_ADDRESS` または `BEDROCK_ADVERTISED_ADDRESS` と、保存済み `server.properties` の `server-udp-ports` に記載された IPv4 を合わせて更新します。LAN への bind アドレスと参加者へ通知するアドレスを分ける場合は、`server-udp-ports` に通知用 IPv4 を指定します。`.env` の `BEDROCK_ALLOWLIST` は初回の allowlist 作成時に使われます。起動後も空でないゲーマータグ一覧が必要です。
+
+## ワールドにアドオンを追加する
+
+Windows の Bedrock Edition で対象ワールドのビヘイビアーパックやリソースパックを有効にしてエクスポートし、下の手順でワールドごとコピーします。有効にしたパックは `data/worlds/<ワールド名>/behavior_packs/` と `resource_packs/` に、適用するパックの一覧は同じワールド内の `world_behavior_packs.json` と `world_resource_packs.json` に保存されます。[Microsoft のパック同梱手順](https://learn.microsoft.com/en-us/minecraft/creator/documents/createaworldtemplate#variation-add-on-packs)
 
 ## Windows の既存ワールドを移す
 
 Bedrock Edition のワールドは Java Edition と互換性がありません（[Minecraft Help: Bedrock サーバー](https://help.minecraft.net/hc/en-us/articles/49914677714957)）。Bedrock Dedicated Server は `/data/worlds/` のワールドフォルダーから `server.properties` の `level-name` に一致するものを読み込みます（[Microsoft Learn: サーバー設定とワールド選択](https://learn.microsoft.com/en-us/minecraft/creator/documents/bedrockserver/getting-started)）。
 
 1. Windows Bedrock で対象ワールドをエクスポートし、元データを別の場所へバックアップします。`.mcworld` は ZIP 形式なので展開し、ワールド内に `level.dat` と `db/` があることを確認します。
-2. [移行前の準備](../../README.md#ローカルセーブを移行する前に)を済ませ、サーバーを停止します。次の例の `./ImportedWorld` は、手順 1 でエクスポートしたコピーを展開した手元のワールドフォルダーのパスに置き換えます。
-3. コピー先は `/data/worlds/ImportedWorld` です。すでに同名のフォルダーがある場合は未使用の名前を選び、以下のコピー先・所有者を変更するパス・`level-name` にその名前を使います。
-
-   ```sh
-   docker compose cp "./ImportedWorld" server:/data/worlds/ImportedWorld
-   docker compose run --rm --no-deps --entrypoint chown configure -R 1000:1000 /data/worlds/ImportedWorld
-   ```
-
-4. `/data/server.properties` の `level-name` を `ImportedWorld` に変更してから `docker compose up -d` で起動します。既定の `Bedrock level` は残るため、コピーしたワールドと混ざりません。Docker ボリューム内のファイル編集は[共通の `docker compose cp` 手順](../../README.md#minecraft-の設定ファイルを編集する)を参照してください。
+2. [移行前の準備](../../README.md#ローカルセーブを移行する前に)を済ませ、サーバーを停止します。
+3. ホストの `data/worlds/ImportedWorld/` を用意し、その直下に `level.dat` が来るようワールドをコピーします。同名のフォルダーがある場合は、未使用の名前を選びます。
+4. ホストの `data/server.properties` にある `level-name` をコピー先のフォルダー名に設定し、`docker compose up -d` で起動します。

@@ -12,6 +12,8 @@
 
 ## Windows Steam 版のワールドを移す
 
+ホストの `data/saved/SaveGames/` にワールドとプレイヤーデータ、`data/saved/Config/LinuxServer/` にサーバー設定を保存します。`DATA_DIRECTORY` を指定した場合は `data/` をそのパスに読み替えてください。ログなど `Pal/Saved` 内の他のファイルは Compose の名前付きボリューム `saved` に保存します。
+
 ワールドをコピーする前に、[移行前の準備](../../README.md#ローカルセーブを移行する前に)を確認してください。
 
 シングルプレイや招待コードで遊んだワールドを専用サーバーに移せます。元のホストは専用サーバーで別のプレイヤー ID を使うため、コピーだけでは元のキャラクターを引き継げず、参加時に新しく作成します。[専用サーバーの公式ガイド](https://docs.palworldgame.com/getting-started/about-server/) · [ホストのキャラクターとセーブ移行の解説](https://winternode.com/help/games/palworld/setup/import-your-palworld-world)

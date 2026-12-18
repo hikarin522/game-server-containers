@@ -10,7 +10,9 @@
 
 ## 設定を変更する
 
-稼働中にサーバーマネージャーから名前やパスワードを変更できます。設定は `data/home/.config/Epic/FactoryGame/Saved/SaveGames/ServerSettings.7777.sav` に保存されます。[専用サーバーガイド](https://satisfactory.wiki.gg/wiki/Dedicated_servers#Configuration)
+稼働中にサーバーマネージャーから名前やパスワードを変更できます。設定は `data/home/.config/Epic/FactoryGame/Saved/SaveGames/ServerSettings.7777.sav` に保存されます。ホストと共有する設定フォルダーは `data/configs/` とこの `SaveGames/` ディレクトリです。[専用サーバーガイド](https://satisfactory.wiki.gg/wiki/Dedicated_servers#Configuration)
+
+Mods はホストの `data/mods/` とコンテナの `/opt/satisfactory/FactoryGame/Mods/` で共有します。Satisfactory Mod Manager に `data/mods/` だけを登録しても、サーバー本体を検出できないため管理できません。Mod Manager の専用サーバー手順に従ってサーバー本体を登録し、Mod の配置先がこの Mods ディレクトリになるよう設定してください（[Mod Manager の専用サーバー手順](https://docs.ficsit.app/satisfactory-modding/latest/ForUsers/DedicatedServerSetup.html)）。`Saved` 内のログなどは Docker の名前付きボリュームに保存され、ホストとは共有しません。
 
 ## Windows のローカルセーブを使う
 
@@ -18,6 +20,6 @@
 
 1. Windows のセーブは `%LOCALAPPDATA%\FactoryGame\Saved\SaveGames\<プレイヤーID>\` にあります。ゲーム内で移したい工場を保存し、セッション名とセーブ名を控えます。
 2. サーバーを起動し、ゲーム内のサーバーマネージャーに管理者としてログインします。「セーブの管理（Manage Saves）」でアップロードを選び、控えたローカルセーブを送ります。
-3. アップロードしたセーブを読み込み、参加して工場の状態を確認します。この Compose でサーバー側のワールドが保存される場所は `data/home/.config/Epic/FactoryGame/Saved/SaveGames/server/` です。
+3. アップロードしたセーブを読み込み、参加して工場の状態を確認します。この Compose でサーバー側のワールドが保存される場所は `data/saved/SaveGames/server/` です。Linux 専用サーバー設定は `data/saved/Config/LinuxServer/` に保存されます。ログなど、その他の `Saved` データと `/home/steam` は Docker の名前付きボリューム内に置き、ホストとは共有しません。
 
 [公式 Wiki のセーブの場所](https://satisfactory.wiki.gg/wiki/Save_game) · [サーバーへのアップロード](https://satisfactory.wiki.gg/wiki/Dedicated_servers#Loading_a_save_file)

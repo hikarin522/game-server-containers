@@ -41,9 +41,13 @@ services:
     image: mcr.microsoft.com/powershell:ubuntu-24.04@sha256:042240d57ec9e47e511033b92625a8d95875ee5860af3015992c248b58a8be81
     network_mode: none
     entrypoint: ["pwsh", "-NoLogo", "-NoProfile", "-NonInteractive", "-File", "/prepare-data.ps1"]
-    command: ["-SettingsFile", "settings/ServerConfig.ini", "saved", "proton", "steam"]
+    command: ["-SettingsFile", "settings/ServerConfig.ini", "saved/SaveGames", "proton", "steam"]
     volumes:
-      - "${DATA_DIRECTORY:-./data}:/data"
+      - saved:/data/saved
+      - "${DATA_DIRECTORY:-./data}/saved/SaveGames:/data/saved/SaveGames"
+      - "${DATA_DIRECTORY:-./data}/settings:/data/settings"
+      - proton:/data/proton
+      - steam:/data/steam
       - ../../tools/prepare-steam-data.ps1:/prepare-data.ps1:ro
     environment:
       SETTINGS_TEMPLATE: |
@@ -80,10 +84,16 @@ services:
     tmpfs:
       - /tmp:rw,exec,nosuid,nodev,mode=1777
     volumes:
-      - "${DATA_DIRECTORY:-./data}/saved:/opt/alchemy-server/AlchemyFactory/Saved"
-      - "${DATA_DIRECTORY:-./data}/proton:/data/proton"
-      - "${DATA_DIRECTORY:-./data}/steam:/data/steam"
+      - saved:/opt/alchemy-server/AlchemyFactory/Saved
+      - "${DATA_DIRECTORY:-./data}/saved/SaveGames:/opt/alchemy-server/AlchemyFactory/Saved/SaveGames"
+      - proton:/data/proton
+      - steam:/data/steam
       - "${DATA_DIRECTORY:-./data}/settings:/opt/alchemy-settings:ro"
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:9877:9877/udp"
       - "${BIND_ADDRESS:-127.0.0.1}:9878:9878/udp"
+
+volumes:
+  saved:
+  proton:
+  steam:

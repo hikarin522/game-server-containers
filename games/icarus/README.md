@@ -38,13 +38,16 @@
 
 ## 保存先とバックアップ
 
-ホストから直接扱うのは次の2か所です。`DATA_DIRECTORY` を指定した場合は `data/` をそのディレクトリに読み替えます。
+ホストから直接扱うファイルは次の場所に保存します。`DATA_DIRECTORY` を指定した場合は `data/` をそのディレクトリに読み替えます。
 
 | 内容 | ホスト側の保存先 |
 | --- | --- |
 | サーバー設定 | `data/runtime/Saved/Config/` |
 | プロスペクト（ワールド） | `data/runtime/Saved/PlayerData/DedicatedServer/Prospects/` |
+| コミュニティ MOD（`.pak`） | `data/mods/` |
 
-残りは Compose プロジェクトの名前付きボリュームに保存します。`runtime` には `Saved/PlayerData/DedicatedServer/Accolades.json` などの進行データとログ、`proton` と `steam` には各実行環境のデータが入ります。Windows の Docker Desktop で同じワールドへの再参加を各構成で1回測ったところ、サーバーログの最終 Talent から次の P2P までの間隔は、`PlayerData` 全体を Windows と共有すると約56秒、共有を上表の2か所に絞ると約1.2秒でした。
+MOD を使う場合は、サーバー停止中に専用サーバー対応の `.pak` を `data/mods/` に置き、起動します。サーバーは `Icarus/Content/Paks/mods/` から読み込みます。ICARUS の MOD は非公式で、この Compose での MOD の動作は未検証です。[開発元の FAQ](https://steamcommunity.com/app/1149460/discussions/0/7179373038238970739/)・[MOD 配布元の専用サーバー向け手順](https://github.com/laanp/Icarus_Mods_Separated)
 
-完全にバックアップするには、プレイヤー退出後に `docker compose stop server` で停止し、上表の2ディレクトリと3ボリュームを同じ時点で保存します。ボリュームは Linux の所有者・権限とシンボリックリンクを保持して保存してください。`docker compose down -v` は3ボリュームを削除するため、通常の停止には `docker compose stop` を使います。
+残りは Compose プロジェクトの名前付きボリュームに保存します。`runtime` には `Saved/PlayerData/DedicatedServer/Accolades.json` などの進行データとログ、`proton` と `steam` には各実行環境のデータが入ります。Windows の Docker Desktop で同じワールドへの再参加を各構成で1回測ったところ、サーバーログの最終 Talent から次の P2P までの間隔は、`PlayerData` 全体を Windows と共有すると約56秒、`PlayerData` の共有を `Prospects` に絞ると約1.2秒でした。
+
+完全にバックアップするには、プレイヤー退出後に `docker compose stop server` で停止し、上表のディレクトリと3ボリュームを同じ時点で保存します。ボリュームは Linux の所有者・権限とシンボリックリンクを保持して保存してください。`docker compose down -v` は3ボリュームを削除するため、通常の停止には `docker compose stop` を使います。

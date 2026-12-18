@@ -24,9 +24,11 @@ services:
     image: mcr.microsoft.com/powershell:ubuntu-24.04@sha256:042240d57ec9e47e511033b92625a8d95875ee5860af3015992c248b58a8be81
     network_mode: none
     entrypoint: ["pwsh", "-NoLogo", "-NoProfile", "-NonInteractive", "-File", "/prepare-data.ps1"]
-    command: ["-SettingsFile", "saved/Config/LinuxServer/PalWorldSettings.ini"]
+    command: ["-SettingsFile", "saved/Config/LinuxServer/PalWorldSettings.ini", "saved/SaveGames"]
     volumes:
-      - "${DATA_DIRECTORY:-./data}:/data"
+      - saved:/data/saved
+      - "${DATA_DIRECTORY:-./data}/saved/SaveGames:/data/saved/SaveGames"
+      - "${DATA_DIRECTORY:-./data}/saved/Config/LinuxServer:/data/saved/Config/LinuxServer"
       - ../../tools/prepare-steam-data.ps1:/prepare-data.ps1:ro
     environment:
       SETTINGS_TEMPLATE: |
@@ -53,7 +55,12 @@ services:
     tmpfs:
       - /tmp:rw,exec,nosuid,nodev,mode=1777
     volumes:
-      - "${DATA_DIRECTORY:-./data}/saved:/palworld/Pal/Saved"
+      - saved:/palworld/Pal/Saved
+      - "${DATA_DIRECTORY:-./data}/saved/SaveGames:/palworld/Pal/Saved/SaveGames"
+      - "${DATA_DIRECTORY:-./data}/saved/Config/LinuxServer:/palworld/Pal/Saved/Config/LinuxServer"
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:8211:8211/udp"
     command: ["Pal", "-port=8211", "-log"]
+
+volumes:
+  saved:

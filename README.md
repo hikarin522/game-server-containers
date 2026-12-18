@@ -42,16 +42,7 @@ Alchemy Factory、Palworld、Valheim、Satisfactory、ICARUS は、起動時に�
 
 ### Minecraft の設定ファイルを編集する
 
-Minecraft の Docker ボリューム内にあるファイルは、停止中でも `docker compose cp` で取り出して編集できます。以下は `server.properties` の例です。編集時は元のファイル形式と改行を維持します。
-
-```sh
-docker compose stop server
-docker compose cp server:/data/server.properties ./server.properties
-# 手元の server.properties を編集する
-docker compose cp ./server.properties server:/data/server.properties
-docker compose run --rm --no-deps --entrypoint chown configure 1000:1000 /data/server.properties
-docker compose up -d
-```
+停止中にホストの `server.properties` を直接編集できます。既定の保存先は Java Edition が `data/config/server.properties`、Bedrock Edition が `data/server.properties` です。編集時は元のファイル形式と改行を維持します。
 
 ## 停止と保存先
 
@@ -60,9 +51,13 @@ docker compose stop
 docker compose start
 ```
 
-Minecraft の設定とワールドはゲーム別の Docker ボリューム `data` に保存します。ICARUS は設定とプロスペクトをホストの `data/` に、それ以外を Docker ボリュームに保存します。他のゲームは各ゲームディレクトリの `data/` に保存します。ホスト側の保存先は初回起動前に `DATA_DIRECTORY` で変更できます。
+ワールドとサーバー設定は各ゲームディレクトリの `data/` に保存します。ホスト側の保存先は初回起動前に `DATA_DIRECTORY` で変更できます。ゲームごとのファイル名と場所は、上表の各 README を参照してください。
 
-`docker compose down` でもデータは残ります。`docker compose down -v` は Compose が管理するボリュームも削除します。Minecraft ではワールドと設定、ICARUS ではボリューム内の進行データなどが削除されます。[ICARUS の保存先とバックアップ](games/icarus/README.md#保存先とバックアップ)
+Satisfactory と ICARUS の MOD は各ゲームの `data/mods/`、Minecraft Java Edition の Paper プラグインは `data/plugins/` に置きます。Windows から直接追加・更新できます。
+
+ゲームによっては、ログや実行環境を名前付きの Docker ボリュームに保存します。ICARUS の一部の進行データなど、ボリュームに保存するデータも含めてバックアップするときは、サーバーを停止してホストの保存先とボリュームを同じ時点で保存してください。`docker compose down` ではデータを保持しますが、`docker compose down -v` は Compose が管理するボリュームを削除します。[ICARUS の保存先とバックアップ](games/icarus/README.md#保存先とバックアップ)
+
+**従来の Minecraft 用 Docker ボリューム `data` で遊んでいた場合**、そこにあるワールドと設定はホスト側の保存先へ自動で移りません。更新前にサーバーを停止し、既存のワールドと設定をバックアップしてください。
 
 ### ローカルセーブを移行する前に
 

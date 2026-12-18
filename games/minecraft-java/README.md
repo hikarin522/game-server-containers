@@ -15,7 +15,7 @@ Java 25 が既定です。Paper が公開されている最新の正式版を取
 
 ## 起動後の設定と更新
 
-サーバーを停止してから `server.properties` を編集し、再起動します。ファイルは Docker volume の `/data/server.properties` にあります。volume 内のファイルを安全に取り出して戻す共通例は[ルート README](../../README.md#minecraft-の設定ファイルを編集する)を参照してください。
+サーバーを停止してからホストの `data/config/server.properties` を編集し、再起動します。参加者の権限や許可リスト、Paper の設定も `data/config/` にあります。Paper の `paper-global.yml` と `paper-world-defaults.yml` は `data/config/paper/` にあります。ワールドは `data/worlds/`、ログやキャッシュは Docker ボリューム `runtime` に保存します。ホスト側の `data/` の場所は `DATA_DIRECTORY` で変更できます。
 
 Paper と Vanilla の切り替えは `.env` の `JAVA_VARIANT` を変更します。ゲーム本体を更新する場合は、サーバーを停止しワールドをバックアップしてから次を実行します。
 
@@ -26,17 +26,15 @@ docker compose up -d
 
 Minecraft 1.21.11 のワールドを同じ版で続ける場合は、再ビルド前に `.env` に `JAVA_IMAGE_ID=java21` を設定します。
 
+## Paper にプラグインを追加する
+
+`JAVA_VARIANT=paper` を使用します。サーバーを停止し、サーバーのバージョンに対応する Paper または Bukkit プラグインの `.jar` をホストの `data/plugins/` に置いて再起動します。プラグインが生成する設定もこのフォルダーから編集できます。Paper が変換した JAR のキャッシュは Docker ボリューム `plugin-cache` に保存します。[Paper のプラグイン導入手順](https://docs.papermc.io/paper/adding-plugins/)
+
 ## Windows の既存ワールドを移す
 
 Java Edition の Windows 保存先は `%APPDATA%\.minecraft\saves` です（[Minecraft Help: 別の端末へのワールド移行](https://help.minecraft.net/en-us/articles/360053272471-Transfer-a-Minecraft-Java-Edition-World-to-a-New-Device-)）。移行元とサーバーを停止してから、次の手順で別名 `ImportedWorld` として追加します。
 
 1. `%APPDATA%\.minecraft\saves\<ワールド名>` を別の場所へコピーし、バックアップします。移行するフォルダー直下に `level.dat` があることを確認します。
-2. [移行前の準備](../../README.md#ローカルセーブを移行する前に)を済ませ、サーバーを停止します。次の例の `./ImportedWorld` は、手順 1 でコピーした手元のワールドフォルダーのパスに置き換えます。
-3. コピー先は `/data/ImportedWorld` です。すでに同名のフォルダーがある場合は未使用の名前を選び、以下のコピー先・所有者を変更するパス・`level-name` にその名前を使います。
-
-   ```sh
-   docker compose cp "./ImportedWorld" server:/data/ImportedWorld
-   docker compose run --rm --no-deps --entrypoint chown configure -R 1000:1000 /data/ImportedWorld
-   ```
-
-4. 停止中に `/data/server.properties` の `level-name=ImportedWorld` を設定し、編集済みのファイルを戻してから `docker compose up -d` で起動します。[設定ファイルの編集手順](../../README.md#minecraft-の設定ファイルを編集する)
+2. [移行前の準備](../../README.md#ローカルセーブを移行する前に)を済ませ、サーバーを停止します。
+3. ホストの `data/worlds/ImportedWorld/` を用意し、その直下に `level.dat` が来るようワールドをコピーします。同名のフォルダーがある場合は、未使用の名前を選びます。
+4. ホストの `data/config/server.properties` にある `level-name` をコピー先のフォルダー名に設定し、`docker compose up -d` で起動します。

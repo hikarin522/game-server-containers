@@ -41,13 +41,14 @@ services:
     image: mcr.microsoft.com/powershell:ubuntu-24.04@sha256:042240d57ec9e47e511033b92625a8d95875ee5860af3015992c248b58a8be81
     network_mode: none
     entrypoint: ["pwsh", "-NoLogo", "-NoProfile", "-NonInteractive", "-File", "/prepare-data.ps1"]
-    command: ["-SettingsFile", "runtime/Saved/Config/WindowsServer/ServerSettings.ini", "runtime/Saved/PlayerData/DedicatedServer/Prospects", "proton", "steam"]
+    command: ["-SettingsFile", "runtime/Saved/Config/WindowsServer/ServerSettings.ini", "runtime/Saved/PlayerData/DedicatedServer/Prospects", "proton", "steam", "mods"]
     volumes:
       - runtime:/data/runtime
       - proton:/data/proton
       - steam:/data/steam
       - "${DATA_DIRECTORY:-./data}/runtime/Saved/Config:/data/runtime/Saved/Config"
       - "${DATA_DIRECTORY:-./data}/runtime/Saved/PlayerData/DedicatedServer/Prospects:/data/runtime/Saved/PlayerData/DedicatedServer/Prospects"
+      - "${DATA_DIRECTORY:-./data}/mods:/data/mods"
       - ../../tools/prepare-steam-data.ps1:/prepare-data.ps1:ro
     environment:
       SETTINGS_TEMPLATE: |
@@ -86,6 +87,7 @@ services:
       - steam:/data/steam
       - "${DATA_DIRECTORY:-./data}/runtime/Saved/Config:/run/icarus/Saved/Config"
       - "${DATA_DIRECTORY:-./data}/runtime/Saved/PlayerData/DedicatedServer/Prospects:/run/icarus/Saved/PlayerData/DedicatedServer/Prospects"
+      - "${DATA_DIRECTORY:-./data}/mods:/opt/icarus-server/Icarus/Content/Paks/mods:ro"
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:17777:17777/udp"
       - "${BIND_ADDRESS:-127.0.0.1}:27015:27015/udp"

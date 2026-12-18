@@ -25,9 +25,15 @@ services:
     image: mcr.microsoft.com/powershell:ubuntu-24.04@sha256:042240d57ec9e47e511033b92625a8d95875ee5860af3015992c248b58a8be81
     network_mode: none
     entrypoint: ["pwsh", "-NoLogo", "-NoProfile", "-NonInteractive", "-File", "/prepare-data.ps1"]
-    command: ["home", "saved", "mods", "configs"]
+    command: ["home/.config/Epic/FactoryGame/Saved/SaveGames", "saved/Config/LinuxServer", "saved/SaveGames/server", "mods", "configs"]
     volumes:
-      - "${DATA_DIRECTORY:-./data}:/data"
+      - home:/data/home
+      - saved:/data/saved
+      - "${DATA_DIRECTORY:-./data}/configs:/data/configs"
+      - "${DATA_DIRECTORY:-./data}/mods:/data/mods"
+      - "${DATA_DIRECTORY:-./data}/home/.config/Epic/FactoryGame/Saved/SaveGames:/data/home/.config/Epic/FactoryGame/Saved/SaveGames"
+      - "${DATA_DIRECTORY:-./data}/saved/Config/LinuxServer:/data/saved/Config/LinuxServer"
+      - "${DATA_DIRECTORY:-./data}/saved/SaveGames/server:/data/saved/SaveGames/server"
       - ../../tools/prepare-steam-data.ps1:/prepare-data.ps1:ro
   server:
     platform: linux/amd64
@@ -48,11 +54,18 @@ services:
     tmpfs:
       - /tmp:rw,exec,nosuid,nodev,mode=1777
     volumes:
-      - "${DATA_DIRECTORY:-./data}/home:/home/steam"
-      - "${DATA_DIRECTORY:-./data}/saved:/opt/satisfactory/FactoryGame/Saved"
+      - home:/home/steam
+      - saved:/opt/satisfactory/FactoryGame/Saved
       - "${DATA_DIRECTORY:-./data}/mods:/opt/satisfactory/FactoryGame/Mods"
+      - "${DATA_DIRECTORY:-./data}/home/.config/Epic/FactoryGame/Saved/SaveGames:/home/steam/.config/Epic/FactoryGame/Saved/SaveGames"
+      - "${DATA_DIRECTORY:-./data}/saved/Config/LinuxServer:/opt/satisfactory/FactoryGame/Saved/Config/LinuxServer"
+      - "${DATA_DIRECTORY:-./data}/saved/SaveGames/server:/opt/satisfactory/FactoryGame/Saved/SaveGames/server"
       - "${DATA_DIRECTORY:-./data}/configs:/opt/satisfactory/FactoryGame/Configs"
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:7777:7777/tcp"
       - "${BIND_ADDRESS:-127.0.0.1}:7777:7777/udp"
       - "${BIND_ADDRESS:-127.0.0.1}:8888:8888/tcp"
+
+volumes:
+  home:
+  saved:
