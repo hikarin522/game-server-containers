@@ -1,6 +1,6 @@
 # ゲームサーバーを Docker Compose で起動する
 
-Linux コンテナを実行できる Docker と Docker Compose で、専用サーバーを自分の PC にビルドして起動できます。初回はゲーム本体と依存ファイルを配布元から取得します。
+Linux コンテナを実行できる Docker と Docker Compose で、専用サーバーを自分の PC にビルドして起動できます。ホストに PowerShell や .NET SDK は不要です。初回はゲーム本体と依存ファイルを配布元から取得します。
 
 ## 起動
 
@@ -37,6 +37,8 @@ Docker ホストと異なる CPU のイメージをビルド・実行するに�
 - **Valheim** は `SERVER_PASSWORD` に 5〜32 文字の参加パスワードを指定します。**Alchemy Factory、Palworld、ICARUS** は必要に応じて同じ変数に最大 32 文字の参加パスワードを指定できます。**Palworld と ICARUS** は `ADMIN_PASSWORD` に 16〜64 文字の管理者パスワードを指定できます。未指定の場合は初回に自動生成され、下表の INI に書き込まれます。これらの変数に指定できる文字は半角英数字、`_`、`-` です。
 
 LAN 内の別端末から接続する場合は、`BIND_ADDRESS=192.168.1.20` のように Docker ホストの LAN 側 IPv4 を指定します。Bedrock で参加者に通知する IPv4 が `BIND_ADDRESS` と異なる場合は、`BEDROCK_ADVERTISED_ADDRESS` に参加者が接続する IPv4 を指定します。
+
+Alchemy Factory、Palworld、Valheim、Satisfactory、ICARUS は起動時に公式 PowerShell コンテナ内の初期化処理でデータ保存先のディレクトリを準備します。Alchemy Factory、Palworld、ICARUS では設定ファイルがまだない場合にだけ初期設定を作成し、Valheim では参加パスワードを検証します。既存の設定ファイルはそのまま使われます。
 
 ## 起動後に設定を変更する
 

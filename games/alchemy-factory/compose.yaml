@@ -37,13 +37,14 @@ services:
       platforms: [linux/amd64]
       context: ../../shared/xvfb
   init-data:
-    image: python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5
+    platform: linux/amd64
+    image: mcr.microsoft.com/powershell:ubuntu-24.04@sha256:042240d57ec9e47e511033b92625a8d95875ee5860af3015992c248b58a8be81
     network_mode: none
-    entrypoint: ["python", "/prepare-data.py"]
-    command: ["--settings-file", "settings/ServerConfig.ini", "saved", "proton", "steam"]
+    entrypoint: ["pwsh", "-NoLogo", "-NoProfile", "-NonInteractive", "-File", "/prepare-data.ps1"]
+    command: ["-SettingsFile", "settings/ServerConfig.ini", "saved", "proton", "steam"]
     volumes:
       - "${DATA_DIRECTORY:-./data}:/data"
-      - ../../tools/prepare-steam-data.py:/prepare-data.py:ro
+      - ../../tools/prepare-steam-data.ps1:/prepare-data.ps1:ro
     environment:
       SETTINGS_TEMPLATE: |
         [ServerSettings]
