@@ -60,9 +60,9 @@ docker compose stop
 docker compose start
 ```
 
-Minecraft の設定とワールドはゲーム別の Docker ボリューム `data` に保存します。ほかのゲームは各ゲームディレクトリの `data/` に保存します。後者は初回起動前に `DATA_DIRECTORY` で変更できます。
+Minecraft の設定とワールドはゲーム別の Docker ボリューム `data` に保存します。ICARUS は設定とプロスペクトをホストの `data/` に、それ以外を Docker ボリュームに保存します。他のゲームは各ゲームディレクトリの `data/` に保存します。ホスト側の保存先は初回起動前に `DATA_DIRECTORY` で変更できます。
 
-`docker compose down` でもデータは残ります。Minecraft で `docker compose down -v` を実行すると、ボリュームとワールドも削除されます。
+`docker compose down` でもデータは残ります。`docker compose down -v` は Compose が管理するボリュームも削除します。Minecraft ではワールドと設定、ICARUS ではボリューム内の進行データなどが削除されます。[ICARUS の保存先とバックアップ](games/icarus/README.md#保存先とバックアップ)
 
 ### ローカルセーブを移行する前に
 
