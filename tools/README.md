@@ -24,7 +24,7 @@ Minecraft Java の同梱クロスプレイプラグインは、対応を確認�
 
 ## Proton ランチャーの設定
 
-ICARUS と Alchemy Factory のランチャーは、イメージ内の `/opt/proton-launcher/launcher.json` から実行ファイル、作業ディレクトリ、既定の引数を読みます。Steam の保存先は `HOME`、`STEAM_COMPAT_CLIENT_INSTALL_PATH`、`STEAM_COMPAT_DATA_PATH` から読みます。
+ICARUS と Alchemy Factory のランチャーは、イメージ内の `/opt/proton-launcher/launcher.json` から実行ファイル、作業ディレクトリ、既定の引数を読み、WineHQ の `/opt/wine-stable/bin/wine` にゲームの実行ファイルを渡して起動します。Steam の保存先は `HOME`、`STEAM_COMPAT_CLIENT_INSTALL_PATH`、`STEAM_COMPAT_DATA_PATH` から読みます。
 
 Docker の環境変数で設定を上書きできます。`GAME_SERVER_LAUNCHER__Arguments__0` は既定の先頭引数、`GAME_SERVER_LAUNCHER__Steam__Home` は Steam のホームを変更します。パスにはコンテナ内の絶対パスを指定してください。
 
