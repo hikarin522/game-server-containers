@@ -21,3 +21,7 @@ games/**/obj/
 !tools/minecraft/
 !tools/minecraft/*/
 !tools/minecraft/*/main.go
+!tools/minecraft/rcon/*.go
+!tools/minecraft/rcon/go.mod
+!tools/minecraft/rcon/go.sum
+!tools/minecraft/rcon/THIRD-PARTY-NOTICES.txt

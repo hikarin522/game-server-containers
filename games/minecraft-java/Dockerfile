@@ -48,6 +48,7 @@ COPY --from=engine /tmp/chiseled-crossplay/ /opt/game-engine/paper/crossplay/
 COPY --from=engine /opt/java/openjdk/ /opt/java/openjdk/
 COPY --from=engine /tmp/chiseled-engine/ /opt/game-engine/
 COPY --from=engine /usr/local/bin/rcon-cli /usr/local/bin/minecraft-console /usr/local/bin/
+COPY tools/minecraft/rcon/THIRD-PARTY-NOTICES.txt /usr/share/doc/rcon-cli/THIRD-PARTY-NOTICES.txt
 COPY --from=vanilla-bundle /tmp/chiseled-engine/vanilla/bundle/ /opt/game-engine/vanilla/bundle/
 ENV PATH=/opt/java/openjdk/bin:/usr/local/bin JAVA_HOME=/opt/java/openjdk
 EXPOSE 25565/tcp 19132/tcp 19132/udp

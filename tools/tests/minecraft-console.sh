@@ -10,7 +10,7 @@ cleanup() {
 }
 trap cleanup EXIT
 go build -o "$work/console" "$repo/tools/minecraft/console/main.go"
-go test "$repo/tools/minecraft/rcon/main.go" "$repo/tools/minecraft/rcon/main_test.go"
+(cd "$repo/tools/minecraft/rcon" && go test ./...)
 
 # 子の終了コード・コマンド引数と標準入力を保つ。
 set +e

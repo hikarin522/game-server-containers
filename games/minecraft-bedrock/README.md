@@ -12,6 +12,8 @@
 
 起動後、Minecraft Bedrock クライアントの接続先には `BIND_ADDRESS` の IPv4 とポート `19132` を入力します。Compose は TCP `19132` と UDP `19140–19147` を公開し、ゲーム通信に UDP 範囲を使います。LAN 内の別端末から参加する場合は `BIND_ADDRESS` を Docker ホストの LAN IPv4 に設定します（[LAN 接続の共通説明](../../README.md#初回起動前の設定)）。
 
+この Compose 構成には TCP RCON クライアントはありません。Bedrock Dedicated Server のコンソール操作は RCON とは別の経路です。
+
 ## 起動後の設定
 
 サーバーを停止してからホストの `data/server.properties` を編集し、再起動します。参加者一覧は `data/allowlist.json`、権限は `data/permissions.json`、ワールドは `data/worlds/` にあります。ホスト側の `data/` の場所は `DATA_DIRECTORY` で変更できます。

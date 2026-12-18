@@ -48,6 +48,18 @@ services:
       - /worlds
       - nogui
 
+  rcon:
+    profiles: [tools]
+    platform: ${JAVA_PLATFORM:-}
+    build:
+      context: ../..
+      dockerfile: tools/minecraft/Dockerfile
+      target: rcon
+    network_mode: service:server
+    volumes:
+      - "${DATA_DIRECTORY:-./data}/config:/settings:ro"
+    entrypoint: ["/usr/local/bin/rcon-cli", "-minecraft-properties", "/settings/server.properties"]
+
   java-tools:
     scale: 0
     platform: ${JAVA_PLATFORM:-}
@@ -60,7 +72,11 @@ services:
         JAVA25_SOURCE: &java25-source docker.io/library/eclipse-temurin:25-jre-noble@sha256:22979b66470fe2b26bfe2716793388ddcc131cc6965772f1d0383c8154138fdd
 
   configure:
-    image: docker.io/library/busybox@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+    platform: ${JAVA_PLATFORM:-}
+    build:
+      context: ../..
+      dockerfile: tools/minecraft/Dockerfile
+      target: rcon-configure
     network_mode: none
     environment:
       MINECRAFT_EULA: ${MINECRAFT_EULA:-false}
@@ -90,6 +106,8 @@ services:
           chown 1000:1000 /settings/eula.txt.tmp
           mv /settings/eula.txt.tmp /settings/eula.txt
         fi
+        /usr/local/bin/rcon-cli -init-minecraft-properties /settings/server.properties
+        chown 1000:1000 /settings/server.properties
         for file in eula.txt server.properties server-icon.png ops.json whitelist.json banned-ips.json banned-players.json bukkit.yml spigot.yml commands.yml help.yml permissions.yml; do
           if [ ! -L "/data/$$file" ]; then ln -s "/settings/$$file" "/data/$$file"; fi
         done

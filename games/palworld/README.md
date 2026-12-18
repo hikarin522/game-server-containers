@@ -10,6 +10,18 @@
 
 `docker compose stop server` で停止し、`data/saved/Config/LinuxServer/PalWorldSettings.ini` の `OptionSettings` を編集してから `docker compose up -d` で起動します。サーバー名は `ServerName`、参加パスワードは `ServerPassword`、管理者パスワードは `AdminPassword` です。`.env` のパスワードは INI を初めて作成するときに使います。
 
+## RCON で接続中のプレイヤーを確認する
+
+サーバーを起動してから、このディレクトリで次を実行します。
+
+```sh
+docker compose run --rm --no-deps rcon ShowPlayers
+```
+
+初回に作る `PalWorldSettings.ini` では RCON が有効です。既存の設定を使う場合は、停止中に `OptionSettings` の `AdminPassword` に管理者パスワードを設定し、`RCONEnabled=True` にしてサーバーを再起動してください。クライアントはこの INI からパスワードと `RCONPort`（省略時は `25575`）を読み取り、サーバーコンテナのループバックへ接続します。ホストへのポート公開やコマンドラインでのパスワード指定は不要です。
+
+Pocketpair は RCON を非推奨とし、将来の廃止を予告しています。[公式 RCON ガイド](https://docs.palworldgame.com/ja/api/rcon/)・[コマンド一覧](https://docs.palworldgame.com/settings-and-operation/commands/) · [共通の RCON 案内](../../README.md#rcon-を使う)
+
 ## Windows Steam 版のワールドを移す
 
 ホストの `data/saved/SaveGames/` にワールドとプレイヤーデータ、`data/saved/Config/LinuxServer/` にサーバー設定を保存します。`DATA_DIRECTORY` を指定した場合は `data/` をそのパスに読み替えてください。ログなど `Pal/Saved` 内の他のファイルは Compose の名前付きボリューム `saved` に保存します。

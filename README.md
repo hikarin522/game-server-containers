@@ -44,6 +44,22 @@ Alchemy Factory、Palworld、Valheim、Satisfactory、ICARUS は、起動時に�
 
 停止中にホストの `server.properties` を直接編集できます。既定の保存先は Java Edition が `data/config/server.properties`、Bedrock Edition が `data/server.properties` です。編集時は元のファイル形式と改行を維持します。
 
+## RCON を使う
+
+Minecraft Java と Palworld は、サーバー稼働中に各ゲームのディレクトリで次を実行すると、必要なときだけ RCON コマンドを送れます。`--no-deps` を付けるため、サーバーが停止中でもコマンド実行だけで起動しません。
+
+```sh
+# games/minecraft-java
+docker compose run --rm --no-deps rcon list
+
+# games/palworld
+docker compose run --rm --no-deps rcon ShowPlayers
+```
+
+サーバー設定から認証情報を読み取るため、パスワードをコマンドラインに書く必要はありません。RCON ポートはホストに公開しません。利用条件やゲーム固有の注意点は[Java](games/minecraft-java/README.md#rcon-で管理する)と[Palworld](games/palworld/README.md#rcon-で接続中のプレイヤーを確認する)を参照してください。
+
+Bedrock、Satisfactory、Alchemy Factory、Valheim、ICARUS はこの Compose 構成に TCP RCON クライアントを用意していません。Satisfactory の HTTPS 管理 API や ICARUS のゲーム内管理コマンドは RCON とは別の機能です。
+
 ## 停止と保存先
 
 ```sh

@@ -1,4 +1,4 @@
-// Java サーバーと同じコンテナで 1 コマンドを実行する RCON クライアント。
+// サーバーと同じネットワーク名前空間から 1 コマンドを実行する RCON クライアント。
 package main
 
 import (
@@ -81,6 +81,13 @@ func command(conn net.Conn, secret, text string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
+	// Source RCON は認証結果の前に空の RESPONSE_VALUE を返すことがある。
+	if auth.id == 1 && auth.kind == 0 && auth.body == "" {
+		auth, err = receive(conn)
+		if err != nil {
+			return err
+		}
+	}
 	if auth.id != 1 || auth.kind != 2 {
 		return errors.New("RCON 認証に失敗しました")
 	}
@@ -118,17 +125,37 @@ func command(conn net.Conn, secret, text string, stdout io.Writer) error {
 
 func run() error {
 	config := flag.String("config", filepath.Join(os.Getenv("HOME"), ".rcon-cli.yaml"), "RCON のパスワード設定ファイル")
+	minecraft := flag.String("minecraft-properties", "", "Minecraft の server.properties")
+	initialize := flag.String("init-minecraft-properties", "", "Minecraft の RCON 設定を初期化する")
+	palworld := flag.String("palworld-ini", "", "Palworld の PalWorldSettings.ini")
 	flag.Parse()
-	if flag.NArg() == 0 {
-		return errors.New("実行する Minecraft コマンドが必要です")
+	if *initialize != "" {
+		if flag.NArg() != 0 || *minecraft != "" || *palworld != "" {
+			return errors.New("設定の初期化は単独で実行してください")
+		}
+		return initMinecraftProperties(*initialize)
 	}
-	secret, err := password(*config)
+	if flag.NArg() == 0 {
+		return errors.New("実行する RCON コマンドが必要です")
+	}
+	var secret, port string
+	var err error
+	switch {
+	case *minecraft != "" && *palworld != "":
+		return errors.New("ゲームの設定ファイルを 1 つ指定してください")
+	case *minecraft != "":
+		secret, port, err = minecraftCredentials(*minecraft)
+	case *palworld != "":
+		secret, port, err = palworldCredentials(*palworld)
+	default:
+		secret, err = password(*config)
+		port = os.Getenv("RCON_PORT")
+		if port == "" {
+			port = "25575"
+		}
+	}
 	if err != nil {
 		return err
-	}
-	port := os.Getenv("RCON_PORT")
-	if port == "" {
-		port = "25575"
 	}
 	conn, err := net.DialTimeout("tcp", net.JoinHostPort("127.0.0.1", port), 5*time.Second)
 	if err != nil {

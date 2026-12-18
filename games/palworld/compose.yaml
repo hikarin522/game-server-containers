@@ -33,7 +33,7 @@ services:
     environment:
       SETTINGS_TEMPLATE: |
         [/Script/Pal.PalGameWorldSettings]
-        OptionSettings=(ServerName="Palworld",AdminPassword="{adminPassword}",ServerPassword="{password}")
+        OptionSettings=(ServerName="Palworld",AdminPassword="{adminPassword}",ServerPassword="{password}",RCONEnabled=True,RCONPort=25575)
       SERVER_PASSWORD: "${SERVER_PASSWORD:-}"
       ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
   server:
@@ -61,6 +61,19 @@ services:
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:8211:8211/udp"
     command: ["Pal", "-port=8211", "-log"]
+
+  rcon:
+    profiles: [tools]
+    platform: linux/amd64
+    build:
+      context: ../..
+      dockerfile: tools/minecraft/Dockerfile
+      target: rcon
+    network_mode: service:server
+    user: "1000:1000"
+    volumes:
+      - "${DATA_DIRECTORY:-./data}/saved/Config/LinuxServer:/settings:ro"
+    entrypoint: ["/usr/local/bin/rcon-cli", "-palworld-ini", "/settings/PalWorldSettings.ini"]
 
 volumes:
   saved:

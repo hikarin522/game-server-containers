@@ -26,6 +26,17 @@ docker compose up -d
 
 Minecraft 1.21.11 のワールドを同じ版で続ける場合は、再ビルド前に `.env` に `JAVA_IMAGE_ID=java21` を設定します。
 
+## RCON で管理する
+
+サーバーの起動完了後、このディレクトリで次を実行します。1 回ごとにクライアントが起動し、応答を表示して終了します。`--no-deps` を付けると、サーバーが停止している場合に自動で起動することを防げます。
+
+```sh
+docker compose run --rm --no-deps rcon list
+docker compose run --rm --no-deps rcon whitelist add Steve
+```
+
+初期化時に `data/config/server.properties` に `enable-rcon` がなければ有効にします。既存の `enable-rcon=false` を変更するには、サーバーを停止し、`enable-rcon=true` にして `docker compose up -d` を実行します。RCON が有効で `rcon.password` が空ならランダムなパスワードを生成し、既存のパスワードと `rcon.port` は維持します。この設定ファイルとバックアップには管理用パスワードが含まれます。クライアントはサーバーと同じネットワーク名前空間を使い、管理用 TCP ポートはホストに公開しません。[共通の RCON 案内](../../README.md#rcon-を使う)
+
 ## Paper にプラグインを追加する
 
 `JAVA_VARIANT=paper` を使用します。サーバーを停止し、サーバーのバージョンに対応する Paper または Bukkit プラグインの `.jar` をホストの `data/plugins/` に置いて再起動します。プラグインが生成する設定もこのフォルダーから編集できます。Paper が変換した JAR のキャッシュは Docker ボリューム `plugin-cache` に保存します。[Paper のプラグイン導入手順](https://docs.papermc.io/paper/adding-plugins/)

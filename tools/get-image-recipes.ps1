@@ -5,7 +5,11 @@ function Get-PublicAcquisitionRecipeSha256([string]$Kind) {
         'official-zip' { 'minecraft/Dockerfile'; '../games/minecraft-bedrock/acquire.sh' }
         default { throw "本体取得の種類が不正: $Kind" }
     }
-    if ($Kind -cne 'steam') { $files += 'minecraft/console/main.go', 'minecraft/rcon/main.go' }
+    if ($Kind -cne 'steam') {
+        $files += 'minecraft/console/main.go', 'minecraft/rcon/go.mod', 'minecraft/rcon/go.sum',
+            'minecraft/rcon/main.go', 'minecraft/rcon/minecraft.go', 'minecraft/rcon/palworld.go',
+            'minecraft/rcon/THIRD-PARTY-NOTICES.txt'
+    }
     $files += 'steamcmd/pack-game-body.sh'
     # 取得イメージのビルド入力を固定順で照合する。
     $hashes = foreach ($file in $files) { (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $PSScriptRoot $file)).Hash }
