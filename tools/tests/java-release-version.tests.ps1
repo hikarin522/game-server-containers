@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 $tools = Split-Path -Parent $PSScriptRoot
 $fixture = [IO.Directory]::CreateTempSubdirectory('java-release-version-test-')
 $acquisitionDigest = 'sha256:' + ('b' * 64)
+$baseDigest = 'sha256:' + ('a' * 64)
 $paper = @{ variantId = 'paper'; gameVersion = '26.3'; buildId = '273'; sourceVersion = 'paper:26.3:273' }
 $vanilla = @{ variantId = 'vanilla'; gameVersion = '26.3'; sourceVersion = 'vanilla:26.3' }
 $image = @{
@@ -20,6 +21,14 @@ $image = @{
 
 function docker {
     switch ($args[0]) {
+        'buildx' {
+            if ($args[3] -cne $image.source) { throw 'レシピの取得元タグを解決していない' }
+            $baseDigest
+        }
+        'build' {
+            if ($args -cnotcontains "SOURCE_IMAGE=$($image.source)@$baseDigest" -or
+                $args -cnotcontains "org.opencontainers.image.base.digest=$baseDigest") { throw '取得元の digest がビルド引数と証跡で異なる' }
+        }
         'run' {
             if ($args -cnotcontains $acquisitionDigest -or
                 ($args[-$expectedArguments.Count..-1] -join '|') -cne ($expectedArguments -join '|')) {
@@ -27,6 +36,8 @@ function docker {
             }
         }
         'image' {
+            if ($args[1] -ceq 'inspect' -and $args[-1] -ceq 'fixture:acquire') { $global:LASTEXITCODE = 0; return $acquisitionDigest }
+            if ($args[1] -ceq 'inspect' -and $args[-1] -ceq $acquisitionDigest) { $global:LASTEXITCODE = 0; return $baseDigest }
             if ($args[1] -ceq 'inspect') { $global:LASTEXITCODE = 1; return }
             if ($args[1] -cne 'rm') { throw "予期しない docker image サブコマンド: $($args[1])" }
         }
@@ -58,6 +69,8 @@ function docker {
 }
 
 try {
+    $built = & (Join-Path $tools 'build-acquisition-image.ps1') -Image $image -Tag fixture:acquire -Platform linux/arm64
+    if ($built -cne $acquisitionDigest) { throw '取得イメージの ID が一致しない' }
     foreach ($observed in $paper, $vanilla) {
         $variant = $observed.variantId
         $expectedArguments = @($image.startupCache.variantCommands[$variant], '26.3')
@@ -71,6 +84,7 @@ try {
         $output = Join-Path $fixture.FullName $variant
         & (Join-Path $tools 'acquire-image-body.ps1') -Image $image -AcquisitionImageId $acquisitionDigest -VariantId $variant -ObservedVersion $observed -OutputDirectory $output
         $manifest = Get-Content -LiteralPath (Join-Path $output "startup-cache-java25-$variant.json") -Raw | ConvertFrom-Json
+        if ($manifest.imageDigest -cne $baseDigest) { throw '取得元の digest が証跡と異なる' }
         if ($manifest.sourceVersion -cne $observed.sourceVersion) { throw '取得した版が観測結果と違う' }
     }
 

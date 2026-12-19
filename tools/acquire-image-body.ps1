@@ -83,13 +83,18 @@ try {
 }
 $info = Get-Content -LiteralPath $infoPath -Raw | ConvertFrom-Json
 $sha = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+$sourceDigest = $AcquisitionImageId
+if ($recipe.kind -cne 'steam') {
+    $sourceDigest = & docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.base.digest"}}' $AcquisitionImageId
+    if ($LASTEXITCODE -or $sourceDigest -cnotmatch '^sha256:[a-f0-9]{64}\z') { throw '取得イメージのベース digest を確認できない' }
+}
 $manifest = [ordered]@{
     gameId = $Image.gameId; imageId = $Image.imageId; arch = $Image.arch; variantId = $VariantId
     requestedVersion = $requestedVersion; gameVersion = [string]$info.gameVersion
     steamAppId = [string]$recipe.steamAppId; steamBuildId = [string]$info.steamBuildId
     acquisitionImageId = $AcquisitionImageId
     acquisitionRecipeSha256 = $recipe.acquisitionRecipeSha256
-    imageDigest = if ($recipe.kind -ceq 'steam') { $AcquisitionImageId } else { ($Image.source -split '@', 2)[1] }
+    imageDigest = $sourceDigest
     sha256 = $sha; requiredFile = $info.requiredFile ?? $recipe.requiredFile
     downloadUser = '0:0'; entryCount = $info.entryCount; unpackedBytes = $info.unpackedBytes
     sourceUrl = [string]$info.sourceUrl; sourceSha256 = [string]$info.sourceSha256

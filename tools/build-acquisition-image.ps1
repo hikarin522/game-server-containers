@@ -15,7 +15,11 @@ if ($Image.startupCache.kind -ceq 'steam') {
         $Image.source -cnotmatch '^[a-z0-9][a-z0-9./_-]*:[0-9][a-z0-9._-]*\z') { throw 'Minecraft の取得元が不正' }
     $context = Split-Path -Parent $PSScriptRoot
     $dockerfile = Join-Path $PSScriptRoot 'minecraft/Dockerfile'
-    $arguments = @('--build-arg', "SOURCE_IMAGE=$($Image.source)")
+    # タグが移動しても取得元と証跡が一致するよう、ビルドの直前に一度だけ解決する。
+    $sourceDigest = & docker buildx imagetools inspect $Image.source --format '{{.Manifest.Digest}}'
+    if ($LASTEXITCODE -or $sourceDigest -cnotmatch '^sha256:[a-f0-9]{64}\z') { throw 'Minecraft の取得元 digest を確認できない' }
+    $arguments = @('--build-arg', "SOURCE_IMAGE=$($Image.source)@$sourceDigest",
+        '--label', "org.opencontainers.image.base.digest=$sourceDigest")
 }
 & docker build --platform $Platform --provenance=false --file $dockerfile @arguments --tag $Tag $context | Out-Host
 if ($LASTEXITCODE) { throw '本体取得用のイメージをビルドできない' }
