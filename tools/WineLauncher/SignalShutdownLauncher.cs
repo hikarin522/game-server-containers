@@ -12,12 +12,12 @@ internal sealed class SignalShutdownLauncher(IOptions<WineLaunchConfiguration> o
     public async Task<int> RunAsync(string[] commandArguments)
     {
         var configuration = options.Value;
+        var arguments = WineSettings.PrepareArguments(configuration, commandArguments);
         if (configuration.InitialSaveDirectory is { } saveDirectory)
         {
             Directory.CreateDirectory(saveDirectory);
         }
 
-        var arguments = commandArguments.Length == 0 ? WineSettings.PrepareArguments(configuration) : commandArguments;
         using var stop = new CancellationTokenSource();
         using var terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, RequestStop);
         using var interrupt = PosixSignalRegistration.Create(PosixSignal.SIGINT, RequestStop);

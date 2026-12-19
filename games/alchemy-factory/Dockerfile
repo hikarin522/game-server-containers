@@ -7,7 +7,8 @@ COPY tools/WineLauncher/WineLauncher.csproj tools/WineLauncher/
 RUN dotnet restore tools/WineLauncher/WineLauncher.csproj --runtime linux-x64 -p:PublishAot=true
 COPY tools/WineLauncher/*.cs tools/WineLauncher/
 RUN dotnet publish tools/WineLauncher/WineLauncher.csproj --configuration Release \
-    --runtime linux-x64 -p:PublishAot=true --no-restore --output /out
+    --runtime linux-x64 -p:PublishAot=true --no-restore --output /out \
+    && touch /out/prepared-settings-sigterm-v1
 
 FROM scratch AS steam-body
 FROM ubuntu:24.04 AS payload
@@ -53,6 +54,7 @@ COPY --from=proton-source /usr/bin/tini-static /usr/bin/tini
 COPY --from=proton-source /usr/share/doc/tini/ /usr/share/doc/tini/
 COPY THIRD-PARTY-NOTICES.txt /usr/share/doc/wine-launcher/THIRD-PARTY-NOTICES.txt
 COPY --from=launcher /out/WineLauncher /usr/local/bin/alchemy-launch
+COPY --from=launcher /out/prepared-settings-sigterm-v1 /opt/wine-launcher/prepared-settings-sigterm-v1
 COPY games/alchemy-factory/launcher.json /opt/wine-launcher/launcher.json
 WORKDIR /opt/alchemy-server
 # 専用サーバーはネイティブの Windows 実行ファイル。初回の Mono / Gecko インストール画面を開かない。

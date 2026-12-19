@@ -29,3 +29,7 @@ ICARUS と Alchemy Factory のランチャーは、イメージ内の `/opt/wine
 Docker の環境変数で設定を上書きできます。`GAME_SERVER_LAUNCHER__Arguments__0` は既定の先頭引数、`GAME_SERVER_LAUNCHER__Steam__Home` は Steam のホームを変更します。パスにはコンテナ内の絶対パスを指定してください。
 
 `docker run IMAGE ARG...` の引数はゲームにそのまま渡されます。コンテナを停止するとランチャーは Wine にセッションの終了を要求し、ゲームと Wine の両方が終了するまで待ちます。
+
+準備済みの INI が必須のホストは、読み取り専用で配置した INI の絶対パスを `GAME_SERVER_LAUNCHER__PreparedSettings__Path` に指定します。ランチャーは INI が存在して中身があることを確認し、イメージに同梱したゲームの起動定義に従います。このモードではゲームに渡すコマンドライン引数を指定できません。ICARUS ではさらに INI の先頭セクションと `SessionName` を検証し、`/run/icarus/Saved/Config/WindowsServer/ServerSettings.ini` へ権限 `0600` で原子的に配置し、起動引数に同じサーバー名を渡します。Alchemy Factory は `/opt/alchemy-settings/ServerConfig.ini` に配置された INI をそのまま使います。
+
+イメージ内の `/opt/wine-launcher/prepared-settings-sigterm-v1` は、この起動設定と SIGTERM による停止に対応することを示す空ファイルです。正常停止時のランチャーは、Wine への終了要求、ゲームの終了コード 0、wineserver の終了を確認してから `Wine の通常終了を確認しました` を一行で出力します。

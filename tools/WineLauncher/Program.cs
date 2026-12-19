@@ -9,7 +9,7 @@ using GameServerContainers.Launchers;
 [assembly: SupportedOSPlatform("linux")]
 
 ConsoleApp.LogError = Console.Error.WriteLine;
-// ゲーム固有のオプション（--help や -- を含む）は ゲームにそのまま渡す。
+// 通常起動ではゲーム固有のオプション（--help や -- を含む）をゲームにそのまま渡す。
 await ConsoleApp.RunAsync(["--", .. args], RunAsync);
 return Environment.ExitCode;
 
@@ -17,8 +17,10 @@ static async Task<int> RunAsync(ConsoleAppContext context)
 {
     try
     {
+        using var launcherDefaults = new ConfigurationManager();
+        launcherDefaults.AddJsonFile("/opt/wine-launcher/launcher.json", optional: false, reloadOnChange: false);
         using var configuration = new ConfigurationManager();
-        configuration.AddJsonFile("/opt/wine-launcher/launcher.json", optional: false, reloadOnChange: false);
+        configuration.AddConfiguration(launcherDefaults);
         configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Steam:Home"] = Environment.GetEnvironmentVariable("HOME"),
@@ -27,9 +29,15 @@ static async Task<int> RunAsync(ConsoleAppContext context)
         });
         configuration.AddEnvironmentVariables("GAME_SERVER_LAUNCHER__");
 
+        var preparedSettingsPath = configuration["PreparedSettings:Path"];
         var services = new ServiceCollection();
         services.AddOptions<WineLaunchConfiguration>()
-            .Configure(options => configuration.Bind(options))
+            .Configure(options =>
+            {
+                // 必須 INI を使うときはイメージに同梱した起動定義に従う。
+                (preparedSettingsPath is null ? configuration : launcherDefaults).Bind(options);
+                options.PreparedSettingsPath = preparedSettingsPath;
+            })
             .Validate(options => options.IsValid(), "WineLauncher のパスまたは起動引数が不正です");
         services.AddOptions<SteamRuntimePaths>()
             .Configure(paths => configuration.GetSection("Steam").Bind(paths))
