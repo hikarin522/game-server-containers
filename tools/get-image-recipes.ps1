@@ -54,7 +54,7 @@ function Get-PublicImageRecipes {
         $fixedBuild.target ??= $server.build.target
         $fixedBuild.arguments ??= @{}
         $fixedBuild.contexts ??= @{}
-        if ($fixedBuild.protonLauncher) {
+        if ($fixedBuild.wineLauncher) {
             $fixedBuild.helperServices = @{}
             $repository = Split-Path -Parent $PSScriptRoot
             $paths = foreach ($contextName in 'proton-source','xvfb-source') {

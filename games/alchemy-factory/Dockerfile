@@ -3,10 +3,10 @@ WORKDIR /src
 COPY global.json nuget.config Directory.Build.props Directory.Packages.props ./
 
 FROM sdk AS launcher
-COPY tools/ProtonLauncher/ProtonLauncher.csproj tools/ProtonLauncher/
-RUN dotnet restore tools/ProtonLauncher/ProtonLauncher.csproj --runtime linux-x64 -p:PublishAot=true
-COPY tools/ProtonLauncher/*.cs tools/ProtonLauncher/
-RUN dotnet publish tools/ProtonLauncher/ProtonLauncher.csproj --configuration Release \
+COPY tools/WineLauncher/WineLauncher.csproj tools/WineLauncher/
+RUN dotnet restore tools/WineLauncher/WineLauncher.csproj --runtime linux-x64 -p:PublishAot=true
+COPY tools/WineLauncher/*.cs tools/WineLauncher/
+RUN dotnet publish tools/WineLauncher/WineLauncher.csproj --configuration Release \
     --runtime linux-x64 -p:PublishAot=true --no-restore --output /out
 
 FROM scratch AS steam-body
@@ -51,9 +51,9 @@ COPY --from=payload --chown=1000:1000 /empty-data/ /data/
 COPY --from=payload /runtime-identity/ /etc/
 COPY --from=proton-source /usr/bin/tini-static /usr/bin/tini
 COPY --from=proton-source /usr/share/doc/tini/ /usr/share/doc/tini/
-COPY THIRD-PARTY-NOTICES.txt /usr/share/doc/proton-launcher/THIRD-PARTY-NOTICES.txt
-COPY --from=launcher /out/ProtonLauncher /usr/local/bin/alchemy-launch
-COPY games/alchemy-factory/launcher.json /opt/proton-launcher/launcher.json
+COPY THIRD-PARTY-NOTICES.txt /usr/share/doc/wine-launcher/THIRD-PARTY-NOTICES.txt
+COPY --from=launcher /out/WineLauncher /usr/local/bin/alchemy-launch
+COPY games/alchemy-factory/launcher.json /opt/wine-launcher/launcher.json
 WORKDIR /opt/alchemy-server
 # 専用サーバーはネイティブの Windows 実行ファイル。初回の Mono / Gecko インストール画面を開かない。
 ENV WINEDLLOVERRIDES="mscoree,mshtml=" \

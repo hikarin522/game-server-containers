@@ -26,7 +26,7 @@ docker compose logs -f server
 
 Docker ホストと異なる CPU のイメージをビルド・実行するには、その CPU のエミュレーションに対応した Docker 環境が必要です。
 
-イメージだけを作る場合は `docker compose build server` を実行します。配布元の版を照合するビルドや Proton の設定は、開発者向けの手順を参照してください。 [開発用ツール](tools/README.md)
+イメージだけを作る場合は `docker compose build server` を実行します。配布元の版を照合するビルドや WineLauncher の設定は、開発者向けの手順を参照してください。 [開発用ツール](tools/README.md)
 
 ## 初回起動前の設定
 

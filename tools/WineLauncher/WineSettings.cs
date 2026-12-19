@@ -1,8 +1,8 @@
 namespace GameServerContainers.Launchers;
 
-internal static class ProtonSettings
+internal static class WineSettings
 {
-    public static IReadOnlyList<string> PrepareArguments(ProtonLaunchConfiguration configuration)
+    public static IReadOnlyList<string> PrepareArguments(WineLaunchConfiguration configuration)
     {
         if (configuration.IniArgument is not { } ini)
         {

@@ -12,7 +12,7 @@ Docker Compose で起動する手順はリポジトリの README を参照して
 ./tools/build-image.ps1 -GameId satisfactory -OutputDirectory ./artifacts/satisfactory-build
 ```
 
-このコマンドは `probe-versions.ps1` で配布元の版を調べ、`build-fixed-game-image-candidate.ps1` で取得した本体を照合してイメージを作ります。ビルド用のベースイメージは OS やランタイムの版と variant を示すタグで指定し、Proton ランチャーの Native AOT ビルドには .NET SDK の標準タグ 11.0-aot を使います。Minecraft の本体取得時はベースのタグを digest に解決し、実際にビルドに使った digest を取得証跡に記録します。レシピ、候補イメージのビルド、発行はこのリポジトリで管理します。Takibi は発行済みのイメージを digest と取得証跡で照合し、サービス用にビルドして配備します。
+このコマンドは `probe-versions.ps1` で配布元の版を調べ、`build-fixed-game-image-candidate.ps1` で取得した本体を照合してイメージを作ります。ビルド用のベースイメージは OS やランタイムの版と variant を示すタグで指定し、WineLauncher の Native AOT ビルドには .NET SDK の標準タグ 11.0-aot を使います。Minecraft の本体取得時はベースのタグを digest に解決し、実際にビルドに使った digest を取得証跡に記録します。レシピ、候補イメージのビルド、発行はこのリポジトリで管理します。Takibi は発行済みのイメージを digest と取得証跡で照合し、サービス用にビルドして配備します。
 
 Steam 配布の Satisfactory、Palworld、Valheim、Alchemy Factory、ICARUS は、版の照合・公開用の本体取得・Compose ビルドで [共通の SteamCMD](steamcmd/Dockerfile) を使います。各タイトルの `steam-body` が Steam App ID、対象 OS、必須ファイルを指定します。公開ビルドではダウンロード後に Steam のマニフェストの App ID と build ID を照合し、本体アーカイブの SHA-256 を確認します。Alchemy Factory と ICARUS の WineHQ Wine 11.0 と Xvfb は、公開用ビルドでも各ゲームの `compose.yaml` が参照するサービスをビルドします。互換性のため、公開イメージ ID `ge-proton` と既存の Wine prefix の保存先は維持します。構築元やビルド引数の変更は、その Compose サービスに反映してください。
 
@@ -22,9 +22,9 @@ Java、Bedrock、Steam の本体は同じ [梱包スクリプト](steamcmd/pack-
 
 Minecraft Java の同梱クロスプレイプラグインは、対応を確認したゲーム版だけに含めます。新しい正式版に安定版 Paper が出た場合、プラグインの対応確認に先行して Java クライアント用のサーバーをビルドできます。
 
-## Proton ランチャーの設定
+## WineLauncher の設定
 
-ICARUS と Alchemy Factory のランチャーは、イメージ内の `/opt/proton-launcher/launcher.json` から実行ファイル、作業ディレクトリ、既定の引数を読み、WineHQ の `/opt/wine-stable/bin/wine` にゲームの実行ファイルを渡して起動します。Steam の保存先は `HOME`、`STEAM_COMPAT_CLIENT_INSTALL_PATH`、`STEAM_COMPAT_DATA_PATH` から読みます。
+ICARUS と Alchemy Factory のランチャーは、イメージ内の `/opt/wine-launcher/launcher.json` から実行ファイル、作業ディレクトリ、既定の引数を読み、WineHQ の `/opt/wine-stable/bin/wine` にゲームの実行ファイルを渡して起動します。Steam の保存先は `HOME`、`STEAM_COMPAT_CLIENT_INSTALL_PATH`、`STEAM_COMPAT_DATA_PATH` から読みます。
 
 Docker の環境変数で設定を上書きできます。`GAME_SERVER_LAUNCHER__Arguments__0` は既定の先頭引数、`GAME_SERVER_LAUNCHER__Steam__Home` は Steam のホームを変更します。パスにはコンテナ内の絶対パスを指定してください。
 

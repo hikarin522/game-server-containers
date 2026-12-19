@@ -1,6 +1,6 @@
 namespace GameServerContainers.Launchers;
 
-internal sealed class ProtonLaunchConfiguration
+internal sealed class WineLaunchConfiguration
 {
     public string Executable { get; set; } = "";
     public string WorkingDirectory { get; set; } = "";

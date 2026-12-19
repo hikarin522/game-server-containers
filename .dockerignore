@@ -13,9 +13,9 @@ games/**/bin/
 games/**/obj/
 !games/*/launcher.json
 !Directory.Packages.props
-!tools/ProtonLauncher/
-!tools/ProtonLauncher/*.csproj
-!tools/ProtonLauncher/*.cs
+!tools/WineLauncher/
+!tools/WineLauncher/*.csproj
+!tools/WineLauncher/*.cs
 !games/alchemy-factory/ServerConfig.ini
 !THIRD-PARTY-NOTICES.txt
 !tools/minecraft/

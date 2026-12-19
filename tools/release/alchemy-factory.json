@@ -18,7 +18,7 @@
       "contexts": {
         "steam-body": "artifact"
       },
-      "protonLauncher": "alchemy",
+      "wineLauncher": "alchemy",
       "target": "game"
     },
     "kind": "steam"

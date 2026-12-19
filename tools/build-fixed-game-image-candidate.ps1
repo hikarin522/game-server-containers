@@ -21,7 +21,7 @@ if ($gameId -cnotmatch '^[a-z0-9-]+\z' -or $imageId -cnotmatch '^[a-z0-9-]+\z' -
 $architecture = if ($Image.arch -ceq 'arm64') { 'arm64' } else { 'amd64' }
 $variants = @('')
 if ($Image.startupCache.kind -ceq 'installer') { $variants = @($Image.startupCache.variantCommands.Keys | Sort-Object) }
-if (-not $variants.Count -or ($recipe.protonLauncher -and $variants.Count -ne 1)) {
+if (-not $variants.Count -or ($recipe.wineLauncher -and $variants.Count -ne 1)) {
   throw "全 variant の検知版が必要: $identity"
 }
 $usesInstaller = $Image.startupCache.kind -ceq 'installer'
@@ -67,7 +67,7 @@ try {
   $rootTag = "game-server-rootfs:fixed-$tagSuffix"
   $reference = "local-game-server/${gameId}:$tagSuffix"
   $evidence = 'chiseled-root'
-  $launcher = $recipe.protonLauncher
+  $launcher = $recipe.wineLauncher
   if ($launcher) {
     if ($launcher -cnotmatch '^[a-z0-9-]+\z' -or $imageId -cne 'ge-proton' -or $platform -cne 'linux/amd64') {
       throw "WineHQ Wine 11.0 のビルド設定が不正: $identity"

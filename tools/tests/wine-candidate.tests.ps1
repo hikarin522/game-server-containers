@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $tools = Split-Path -Parent $PSScriptRoot
 $dockerCli = (Get-Command docker -CommandType Application | Select-Object -First 1).Source
-$root = [IO.Directory]::CreateTempSubdirectory('proton-builder-test-')
+$root = [IO.Directory]::CreateTempSubdirectory('wine-builder-test-')
 try {
     $scripts = [IO.Directory]::CreateDirectory((Join-Path $root 'tools')).FullName
     $releaseDirectory = [IO.Directory]::CreateDirectory((Join-Path $scripts 'release')).FullName
@@ -111,7 +111,7 @@ if ($Architecture -cne 'amd64' -or -not $Slices) { throw 'rootfs の構成が違
     $fixedId = 'sha256:'+('b'*64)
     $expectedSha = [Convert]::ToHexStringLower([Security.Cryptography.SHA256]::HashData([byte[]]@(65)))
     foreach ($image in $images) {
-        $launcher = $image.startupCache.fixedImageBuild.protonLauncher
+        $launcher = $image.startupCache.fixedImageBuild.wineLauncher
         $helperPaths = $image.startupCache.fixedImageBuild.helperInputPaths
         if ($launcher -ceq 'icarus' -and ($helperPaths -join ',') -cne 'shared/moved,shared/Runtime.Dockerfile,shared/xvfb') {
             throw '移動した context と外部 Dockerfile が公開ビルドの入力に含まれていない'

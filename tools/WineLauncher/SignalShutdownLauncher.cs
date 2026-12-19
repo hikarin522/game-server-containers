@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 
 namespace GameServerContainers.Launchers;
 
-internal sealed class SignalShutdownLauncher(IOptions<ProtonLaunchConfiguration> options, ProtonRuntime runtime)
+internal sealed class SignalShutdownLauncher(IOptions<WineLaunchConfiguration> options, WineRuntime runtime)
 {
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(45);
     private static readonly TimeSpan HelperTimeout = TimeSpan.FromSeconds(15);
@@ -17,15 +17,15 @@ internal sealed class SignalShutdownLauncher(IOptions<ProtonLaunchConfiguration>
             Directory.CreateDirectory(saveDirectory);
         }
 
-        var arguments = commandArguments.Length == 0 ? ProtonSettings.PrepareArguments(configuration) : commandArguments;
+        var arguments = commandArguments.Length == 0 ? WineSettings.PrepareArguments(configuration) : commandArguments;
         using var stop = new CancellationTokenSource();
         using var terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, RequestStop);
         using var interrupt = PosixSignalRegistration.Create(PosixSignal.SIGINT, RequestStop);
-        using var display = ProtonRuntime.StartDisplay();
+        using var display = WineRuntime.StartDisplay();
         try
         {
             var compatData = runtime.PrepareSteamEnvironment(configuration.MachineIdPath);
-            var displayName = await ProtonRuntime.WaitForDisplayAsync(display, stop.Token);
+            var displayName = await WineRuntime.WaitForDisplayAsync(display, stop.Token);
 
             stop.Token.ThrowIfCancellationRequested();
             using var game = runtime.StartGame(configuration.Executable, configuration.WorkingDirectory, displayName, arguments);
@@ -42,7 +42,7 @@ internal sealed class SignalShutdownLauncher(IOptions<ProtonLaunchConfiguration>
                     // 通常停止では Wine のセッション終了を要求し、ゲームと Wine の終了を両方確認する。
                 }
 
-                var shutdown = new ProcessStartInfo(ProtonRuntime.WineBin + "/wineboot")
+                var shutdown = new ProcessStartInfo(WineRuntime.WineBin + "/wineboot")
                 {
                     ArgumentList = { "--end-session", "--shutdown" },
                 };
@@ -54,7 +54,7 @@ internal sealed class SignalShutdownLauncher(IOptions<ProtonLaunchConfiguration>
                     return game.ExitCode;
                 }
 
-                var wait = new ProcessStartInfo(ProtonRuntime.WineBin + "/wineserver")
+                var wait = new ProcessStartInfo(WineRuntime.WineBin + "/wineserver")
                 {
                     ArgumentList = { "-w" },
                 };

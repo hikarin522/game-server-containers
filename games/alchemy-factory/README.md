@@ -12,7 +12,7 @@ Steam 版のメインメニューで「マルチプレイロビー」を開き�
 
 ## Windows のワールドを移行する
 
-ホストに保存するのはワールドの `data/saved/SaveGames/` と専用サーバー設定の `data/settings/` です。コンテナ内のワールド保存先は `/opt/alchemy-server/AlchemyFactory/Saved/SaveGames/` です。`DATA_DIRECTORY` を変更した場合は `data/` をそのパスに読み替えます。ログなど `Saved` の残りと Proton・Steam の実行環境は、Compose の名前付きボリューム `saved`、`proton`、`steam` に保存します。[Compose のマウント設定](compose.yaml)・[イメージ内の保存先](Dockerfile)
+ホストに保存するのはワールドの `data/saved/SaveGames/` と専用サーバー設定の `data/settings/` です。コンテナ内のワールド保存先は `/opt/alchemy-server/AlchemyFactory/Saved/SaveGames/` です。`DATA_DIRECTORY` を変更した場合は `data/` をそのパスに読み替えます。ログなど `Saved` の残りと Wine・Steam の実行環境は、Compose の名前付きボリューム `saved`、`proton`、`steam` に保存します。[Compose のマウント設定](compose.yaml)・[イメージ内の保存先](Dockerfile)
 
 1. [移行前の準備](../../README.md#ローカルセーブを移行する前に)を済ませ、Windows のエクスプローラーで `%LOCALAPPDATA%\AlchemyFactory\Saved\SaveGames` を開きます。協力プレイのワールドは、ホストとして遊んでいた PC から取得します。[Windows の保存先](https://steamcommunity.com/app/3669570/discussions/0/750542279460069987/)
 2. 移したいワールドのフォルダを、名前と中のセーブファイルの構成を保ったまま、サーバーの `data/saved/SaveGames/` 直下にコピーします。[専用サーバーのワールド構成](https://zap-hosting.com/en/help/articles/alchemy-factory-common-issues)・[セーブの持ち込み手順](https://respawnhost.com/en/wiki/games/alchemy-factory/alchemy-factory-savegame/)

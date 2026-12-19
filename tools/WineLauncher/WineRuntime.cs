@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 
 namespace GameServerContainers.Launchers;
 
-internal sealed class ProtonRuntime(IOptions<SteamRuntimePaths> options)
+internal sealed class WineRuntime(IOptions<SteamRuntimePaths> options)
 {
     private const string SteamClientLibrary = "/opt/steam-client/steamclient.so";
     internal const string WineBin = "/opt/wine-stable/bin";
