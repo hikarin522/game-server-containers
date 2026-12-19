@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5 AS steamcmd
+FROM ubuntu:24.04 AS steamcmd
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates lib32gcc-s1 \
     && rm -rf /var/lib/apt/lists/*
 ADD --checksum=sha256:cebf0046bfd08cf45da6bc094ae47aa39ebf4155e5ede41373b579b8f1071e7c https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz /tmp/steamcmd.tar.gz

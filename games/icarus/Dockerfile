@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:11.0.100-azurelinux3.0-aot@sha256:0bee7a94ec94a7c7114d1e549aba5f59b80610a7abfa4bbd92252c12b36850ab AS sdk
+FROM mcr.microsoft.com/dotnet/sdk:11.0-aot AS sdk
 WORKDIR /src
 COPY global.json nuget.config Directory.Build.props Directory.Packages.props ./
 
@@ -9,7 +9,7 @@ COPY tools/ProtonLauncher/*.cs tools/ProtonLauncher/
 RUN dotnet publish tools/ProtonLauncher/ProtonLauncher.csproj --configuration Release \
     --runtime linux-x64 -p:PublishAot=true --no-restore --output /out
 
-FROM ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5 AS payload
+FROM ubuntu:24.04 AS payload
 USER 0
 ARG BODY_SHA256
 ARG BODY_SOURCE=archive

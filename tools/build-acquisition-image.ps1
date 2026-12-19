@@ -12,7 +12,7 @@ if ($Image.startupCache.kind -ceq 'steam') {
     $dockerfile = Join-Path $context 'Dockerfile'
 } else {
     if ($Image.startupCache.kind -cnotin @('installer','official-zip') -or
-        $Image.source -cnotmatch '^[A-Za-z0-9./:_-]+@sha256:[a-f0-9]{64}\z') { throw 'Minecraft の取得元が不正' }
+        $Image.source -cnotmatch '^[a-z0-9][a-z0-9./_-]*:[0-9][a-z0-9._-]*\z') { throw 'Minecraft の取得元が不正' }
     $context = Split-Path -Parent $PSScriptRoot
     $dockerfile = Join-Path $PSScriptRoot 'minecraft/Dockerfile'
     $arguments = @('--build-arg', "SOURCE_IMAGE=$($Image.source)")
