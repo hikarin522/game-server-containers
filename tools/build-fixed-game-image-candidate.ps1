@@ -15,7 +15,7 @@ $recipe = $Image.startupCache.fixedImageBuild
 if (-not $recipe -or -not $Image.directEntrypoint) { throw "固定イメージの自動 build レシピが無い: $identity" }
 if ($gameId -cnotmatch '^[a-z0-9-]+\z' -or $imageId -cnotmatch '^[a-z0-9-]+\z' -or
     $Image.arch -cnotin @('arm64', 'x86_64') -or $Image.runtimeOs -cne 'linux' -or
-    ($Image.startupCache.kind -cne 'steam' -and $Image.source -cnotmatch '^[A-Za-z0-9./:_-]+@sha256:[a-f0-9]{64}\z')) {
+    ($Image.startupCache.kind -cne 'steam' -and $Image.source -cnotmatch '^[a-z0-9][a-z0-9./_-]*:[0-9][a-z0-9._-]*\z')) {
   throw "固定イメージの OS / arch / 取得元がレシピと一致しない: $identity"
 }
 $architecture = if ($Image.arch -ceq 'arm64') { 'arm64' } else { 'amd64' }
