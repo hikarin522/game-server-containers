@@ -36,7 +36,7 @@ services:
       context: ../..
       dockerfile: tools/minecraft/Dockerfile
       args:
-        SOURCE_IMAGE: docker.io/library/ubuntu:24.04
+        SOURCE_IMAGE: docker.io/library/ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5
     platform: linux/amd64
     user: "0"
     network_mode: none
