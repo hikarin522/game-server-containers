@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:11.0-azurelinux3.0-aot AS sdk
+FROM mcr.microsoft.com/dotnet/sdk:11.0-aot AS sdk
 WORKDIR /src
 COPY global.json nuget.config Directory.Build.props Directory.Packages.props ./
 
