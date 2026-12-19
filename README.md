@@ -34,7 +34,7 @@ Docker ホストと異なる CPU のイメージをビルド・実行するに�
 
 LAN 内の別端末から接続する場合は、起動前に `BIND_ADDRESS=192.168.1.20` のように Docker ホストの LAN 側 IPv4 を指定し、接続する端末でもその IPv4 を使います。
 
-Alchemy Factory、Palworld、Valheim、Satisfactory、ICARUS は、起動時に公式 PowerShell コンテナでデータ保存先のディレクトリを準備します。
+Alchemy Factory、Palworld、Valheim、Satisfactory、ICARUS は、起動時に公式 PowerShell イメージ `mcr.microsoft.com/powershell:ubuntu-24.04` でデータ保存先のディレクトリを準備します。
 
 ## 起動後に設定を変更する
 

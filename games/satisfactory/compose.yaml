@@ -22,7 +22,7 @@ services:
           libstdc++6_libs libunwind8_libs zlib1g_libs
   init-data:
     platform: linux/amd64
-    image: mcr.microsoft.com/powershell:ubuntu-24.04@sha256:042240d57ec9e47e511033b92625a8d95875ee5860af3015992c248b58a8be81
+    image: mcr.microsoft.com/powershell:ubuntu-24.04
     network_mode: none
     entrypoint: ["pwsh", "-NoLogo", "-NoProfile", "-NonInteractive", "-File", "/prepare-data.ps1"]
     command: ["home/.config/Epic/FactoryGame/Saved/SaveGames", "saved/Config/LinuxServer", "saved/SaveGames/server", "mods", "configs"]
