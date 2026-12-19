@@ -139,9 +139,9 @@ function Get-PublicImageRecipes {
             } elseif ($startupCache.kind -ceq 'official-zip') {
                 $source = $compose.services.configure.build.args.SOURCE_IMAGE
             }
-            if (($startupCache.kind -cne 'steam' -and $source -cnotmatch '^[a-z0-9][a-z0-9./_-]*:[0-9][a-z0-9._-]*\z') -or
+            if (($startupCache.kind -cne 'steam' -and $source -cnotmatch '^[a-z0-9./:_-]+@sha256:[a-f0-9]{64}\z') -or
                 ($startupCache.kind -ceq 'steam' -and ($source -or $image.sourceContext))) {
-                throw "イメージ ID または取得元タグ が不正: $game"
+                throw "イメージ ID または取得元 digest が不正: $game"
             }
             @{
                 gameId = $game; imageId = $image.imageId; arch = $arch; runtimeOs = 'linux'; directEntrypoint = $true

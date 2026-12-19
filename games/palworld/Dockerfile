@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 FROM scratch AS official-body
 
-FROM ubuntu:24.04 AS engine-layout
+FROM ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5 AS engine-layout
 ARG PALWORLD_BODY_SOURCE=archive
 ARG PALWORLD_BODY_SHA256
 USER 0

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM ubuntu:24.04 AS unpack
+FROM ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5 AS unpack
 RUN apt-get update && apt-get install -y --no-install-recommends unzip tini \
     && rm -rf /var/lib/apt/lists/*
 # WineHQ が Ubuntu 24.04 向けに配布する 64 bit Wine を両タイトルで共有する。

@@ -7,7 +7,7 @@ $paper = @{ variantId = 'paper'; gameVersion = '26.3'; buildId = '273'; sourceVe
 $vanilla = @{ variantId = 'vanilla'; gameVersion = '26.3'; sourceVersion = 'vanilla:26.3' }
 $image = @{
     gameId = 'minecraft-java'; imageId = 'java25'; arch = 'arm64'; runtimeOs = 'linux'; directEntrypoint = $true
-    requestedVersion = 'LATEST'; source = 'fixture/image:25-jre-noble'
+    requestedVersion = 'LATEST'; source = 'fixture/image@sha256:' + ('a' * 64)
     startupCache = @{
         kind = 'installer'; fixedImageBuild = @{ buildWrapper = $true; verifyFile = @{ archivePath = 'server.jar'; imagePath = '/server.jar' } }; acquisitionRecipeSha256 = '7' * 64
         variantCommands = @{ paper = 'install-paper'; vanilla = 'install-vanilla' }
